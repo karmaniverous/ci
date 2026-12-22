@@ -61,8 +61,16 @@ describe('countDeploys', () => {
     ['prints more than a number', 'echo 3 deploys', 'not "3 deploys"'],
     ['prints nothing', 'true', 'must print one number'],
     ['fails', 'echo why >&2; exit 3', 'exited 3: why'],
-    ['fails before its last line', 'false; echo 0', 'exited 1'],
-    ['fails inside a pipe', 'false | echo 0', 'exited 1'],
+    [
+      'fails before its last line',
+      'echo began >&2; false; echo 0',
+      'exited 1: began',
+    ],
+    [
+      'fails inside a pipe',
+      'echo began >&2; false | echo 0',
+      'exited 1: began',
+    ],
   ])('fails when the command %s', async (_, command, message) => {
     await expect(countDeploys(command)).rejects.toThrow(message);
   });

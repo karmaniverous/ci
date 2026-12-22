@@ -5,6 +5,7 @@
  */
 import { setTimeout } from 'node:timers/promises';
 
+import { BASH_ARGS, findBash } from '../tools/bash.ts';
 import { runOrThrow } from '../tools/run.ts';
 
 /** The longest a count may take, in milliseconds. */
@@ -23,8 +24,8 @@ export const countDeploys = async (
   timeout = COUNT_TIMEOUT,
 ): Promise<number> => {
   const output = await runOrThrow(
-    'bash',
-    ['--noprofile', '--norc', '-eo', 'pipefail', '-c', command],
+    await findBash(),
+    [...BASH_ARGS, '-c', command],
     { timeout },
   );
   if (!/^\d+$/.test(output))
