@@ -36,10 +36,10 @@ jobs:
 
 Every repo's caller is the same: what differs between repos is in the [`ci` key](#the-ci-key). The permissions are the most any job may have, and each job takes only what it needs. Then:
 
-1. Remove the workflows `ci` replaces, and every reference to a `gha-workflows` repo; Detect names what is left of both.
+1. Remove the workflows `ci` replaces, and every reference to a `gha-workflows` repo. Detect names those references, and the jobs that run the tests, `verify` or the pack check; look for the rest, such as an old lint or docs workflow, yourself.
 2. Open a pull request, and add what the repo needs to its `ci` key until `ci / Result` passes. A check of its own goes in the `verify:repo` script, or in `extraChecks` when it needs setup or an OS of its own. Keep a workflow of the repo's own only for what neither can do, such as a service container.
-3. Merge. The push to `main` is the first run to scan the full history for secrets, so it can fail where the pull request, which scans only its own commits, passed. Revoke every live secret it finds, then [exclude the path](#exceptions).
-4. Make `ci / Result` the required check (Settings, Rules or Branches), in place of the old ones.
+3. Once it passes, make `ci / Result` the required check (Settings, Rules or Branches) in place of the old ones, which no longer run. Other open pull requests need `main` merged into them before they can pass it.
+4. Merge. The push to `main` is the first run to scan the full history for secrets, so it can fail where the pull request, which scans only its own commits, passed. Revoke every live secret it finds, then [exclude the path](#exceptions).
 5. If the repo publishes docs or installs from GitHub Packages, see [what can't be set from a workflow](#what-cant-be-set-from-a-workflow).
 
 ## Jobs
@@ -200,16 +200,21 @@ These are what a major version protects. Removing or renaming one, or changing w
 - the permissions and secrets a caller passes;
 - the actions' inputs and outputs.
 
-To release, from an up-to-date `main`:
+To release, run this on an up-to-date `main`, with a `GITHUB_TOKEN` in the environment for the GitHub release:
 
 ```bash
 npx release-it 1.2.3
-npm run major 1.2.3 # once CI has passed on the new tag
 ```
 
-The first command runs `verify`, then writes the changelog, the tag and the GitHub release, for which it needs a `GITHUB_TOKEN` in the environment. The second points `v1` at that release, and every caller runs it from then on. **To roll back**, run the second command with the version to go back to.
+It runs `verify`, writes the version and the changelog, commits and pushes both to `main` with the tag, and makes the GitHub release. If `main` has required checks, you need the right to bypass them. When CI has passed on the new tag, point `v1` at it, and every caller runs it from then on:
 
-A prerelease (`npx release-it 1.3.0-0`) moves no major tag, and `npm run major` refuses it. To try one, pin its tag in one repo's caller, on a branch: `repo-tools sync --check` fails there until the pin is `v1` again.
+```bash
+npm run major 1.2.3
+```
+
+**To roll back**, run that second command with the version to go back to. A run that already failed on the bad release needs "Re-run all jobs": GitHub's "Re-run failed jobs" keeps the release it started with.
+
+A prerelease (`npx release-it 1.3.0-0`) moves no major tag, and `npm run major` refuses it. To try one, pin its tag in one repo's caller, on a branch. `repo-tools sync --check` refuses any pin but `v1` and is the first step of `verify`, so Checks fails there; judge the trial by the other jobs.
 
 ## Development
 

@@ -22,4 +22,4 @@ Synced files are written by `repo-tools sync`. Edit only the lines outside a man
 - Refer to this repo's own actions and workflows only by `$/`. The one exception is `self.yml`, which calls the workflow by local path.
 - Every action works on Linux and Windows. A change to one is exercised by the Action tests job in `self.yml`.
 - Never print a secret the scan finds, or anything that could hold one.
-- The `ci` keys, the job names, and the actions' inputs and outputs are the public contract: renaming or removing one is a major release.
+- The README's Versions section lists the public contract: renaming or removing anything it names is a major release.
