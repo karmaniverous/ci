@@ -200,13 +200,13 @@ These are what a major version protects. Removing or renaming one, or changing w
 - the permissions and secrets a caller passes;
 - the actions' inputs and outputs.
 
-To release, run this on an up-to-date `main`, with a `GITHUB_TOKEN` in the environment for the GitHub release:
+To release, copy `.env.local.template` to `.env.local` once and put a GitHub token in it. Then run this on an up-to-date `main`:
 
 ```bash
-npx release-it 1.2.3
+npm run release -- 1.2.3
 ```
 
-It runs `verify`, writes the version and the changelog, commits and pushes both to `main` with the tag, and makes the GitHub release. If `main` has required checks, you need the right to bypass them. When CI has passed on the new tag, point `v1` at it, and every caller runs it from then on:
+It runs `verify`, writes the version and the changelog, commits and pushes both to `main` with the tag, makes the GitHub release and pushes a `release/1.2.3` branch. If `main` has required checks, you need the right to bypass them. When CI has passed on the new tag, point `v1` at it, and every caller runs it from then on:
 
 ```bash
 npm run major 1.2.3
@@ -214,7 +214,7 @@ npm run major 1.2.3
 
 **To roll back**, run that second command with the version to go back to. A run that already failed on the bad release needs "Re-run all jobs": GitHub's "Re-run failed jobs" keeps the release it started with.
 
-A prerelease (`npx release-it 1.3.0-0`) moves no major tag, and `npm run major` refuses it. To try one, pin its tag in one repo's caller, on a branch. `repo-tools sync --check` refuses any pin but `v1` and is the first step of `verify`, so Checks fails there; judge the trial by the other jobs.
+A prerelease (`npm run release:pre -- 1.3.0-0`) moves no major tag, and `npm run major` refuses it. To try one, pin its tag in one repo's caller, on a branch. `repo-tools sync --check` refuses any pin but `v1` and is the first step of `verify`, so Checks fails there; judge the trial by the other jobs.
 
 ## Development
 
