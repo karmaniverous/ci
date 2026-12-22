@@ -15,8 +15,8 @@ The one CI for karmaniverous repos: a reusable workflow, and the actions it is b
 - **Checks** runs `npm run verify -- --ci` on every OS and Node version the repo tests. That is [`repo-tools verify`](https://github.com/karmaniverous/repo-tools#verify) without the pack check and the docs, which the next jobs run once.
 - **Pack**, in a repo that publishes a package, runs the root `npm run build` on the lowest Node version the repo supports, then `repo-tools pack-check`.
 - **Extra checks** are the repo's own, one job per check and OS, named after the check.
-- **Docs**, in a repo whose root `package.json` has a `docs` script, runs `npm run docs` and fails when that writes no `docs/index.html`.
-- **Publish Docs** deploys that site to GitHub Pages on a regular release tag (`1.2.3`, or `core/1.2.3` for the package in a folder named `core`), once every other job passed. A prerelease tag publishes nothing. Sites go live in the order their runs get there, so after pushing several tags at once, check that the newest commit's site is the one showing, and re-run its job if not. GitHub starts no run at all for more than three tags in one push.
+- **Docs**, in a repo whose root `package.json` has a `docs` script, runs `npm run docs` and fails when that writes no new `docs/index.html`.
+- **Publish Docs** deploys that site to GitHub Pages on a regular release tag (`1.2.3`, or `core/1.2.3` for the package in a folder named `core`), once every other job passed. A prerelease tag publishes nothing. Sites go live in the order their runs get there, so after pushing several tags at once, check that the newest commit's site is the one showing, and re-run its Publish Docs job if not (within a week; after that, re-run it all). GitHub starts no run at all for more than three tags in one push.
 - **Result** gives the run its verdict.
 
 Pack, Extra checks and Docs run on Linux, unless an extra check names another OS. The jobs that need one Node version use the one in `.nvmrc`, or else the last one Checks tests.
@@ -24,7 +24,7 @@ Pack, Extra checks and Docs run on Linux, unless an extra check names another OS
 Two things can't be set from a workflow:
 
 - **Publishing docs** needs GitHub Pages set to deploy from GitHub Actions (Settings, Pages), and the `github-pages` environment to accept the release tags (Settings, Environments): GitHub lets only the default branch deploy there until you add the tag rules `*.*.*` and `*/*.*.*`.
-- **GitHub Packages**: when the repo's `.npmrc` names `npm.pkg.github.com`, the install reads it with the run's own token, so the package must give the repo read access. For a package that can't, such as another organization's private one, add a `READ_PACKAGES_TOKEN` secret, which the install then uses instead. Either one outranks a token line in the `.npmrc`.
+- **GitHub Packages**: when the repo's `.npmrc` names `npm.pkg.github.com`, the install reads it with the run's own token, so the package must give the repo read access. For a package that can't, such as another organization's private one, add a `READ_PACKAGES_TOKEN` secret, which the install then uses instead. Either one outranks a token line for `npm.pkg.github.com` in the `.npmrc`. Give the secret a token that can only read packages, because dependencies' install scripts can see it. GitHub gives a pull request from a fork no secrets, and one from Dependabot only Dependabot's, so add it there too. `secrets: inherit` passes it on within one organization; a caller elsewhere passes it by name.
 
 ## The `ci` key
 

@@ -28,7 +28,7 @@ runs:
         npm run docs
         # Newer than the start: a site left from before doesn't count.
         if [ ! "$SITE/index.html" -nt "$started" ]; then
-          echo "::error::npm run docs wrote no $SITE/index.html"
+          echo "::error::npm run docs wrote no new $SITE/index.html"
           exit 1
         fi
     - if: inputs.artifact != ''
@@ -38,3 +38,5 @@ runs:
         path: ${{ inputs.working-directory }}/${{ inputs.path }}
         # TypeDoc's own .nojekyll, for one.
         include-hidden-files: true
+        # Long enough to publish the site again without building it.
+        retention-days: 7
