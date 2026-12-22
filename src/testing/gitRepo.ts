@@ -34,7 +34,7 @@ export const useGitRepos =
   (tempRepo: (files?: RepoFiles) => Promise<string>) =>
   async (files: RepoFiles = {}): Promise<string> => {
     const root = await tempRepo({ 'a.txt': 'a', ...files });
-    await git(root, 'init');
+    await git(root, 'init', '--object-format=sha1');
     await git(root, 'add', '.');
     await git(root, 'commit', '-m', 'one');
     return root;

@@ -130,6 +130,7 @@ describe('excludePatterns', () => {
     const excluded = (path: string) =>
       defaultExcludes.some((p) => new RegExp(p).test(path));
     expect(excluded('packages/a/package-lock.json')).toBe(true);
+    expect(excluded('npm-shrinkwrap.json')).toBe(true);
     expect(excluded('docs/assets/search.js')).toBe(true);
     expect(excluded('package.json')).toBe(false);
     expect(excluded('src/search.js')).toBe(false);

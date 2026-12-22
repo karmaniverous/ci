@@ -21471,7 +21471,7 @@ import { join as join5, resolve as resolve2 } from "node:path";
 import { existsSync as existsSync2 } from "node:fs";
 import { readFile } from "node:fs/promises";
 var defaultExcludes = [
-  String.raw`(^|/)package-lock\.json$`,
+  String.raw`(^|/)(package-lock|npm-shrinkwrap)\.json$`,
   String.raw`(^|/)docs/assets/(search|navigation)\.js$`
 ];
 var excludePatterns = async (file2) => {

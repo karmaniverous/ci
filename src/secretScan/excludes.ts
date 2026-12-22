@@ -9,7 +9,7 @@ import { readFile } from 'node:fs/promises';
 
 /** Generated files no repo scans, whose hashes look like keys: npm's lockfile and TypeDoc's search index. */
 export const defaultExcludes: readonly string[] = [
-  String.raw`(^|/)package-lock\.json$`,
+  String.raw`(^|/)(package-lock|npm-shrinkwrap)\.json$`,
   String.raw`(^|/)docs/assets/(search|navigation)\.js$`,
 ];
 
