@@ -103,6 +103,7 @@ describe('environmentsSchema', () => {
   it.each([
     ['an empty name', { main: ' ' }],
     ['a pattern with other special characters', { 'v[0-9]': 'x' }],
+    ['a pattern with a ?', { 'v?': 'x' }],
     ['a pattern that excludes', { '!main': 'x' }],
     ['a * the pattern has nothing for', { main: '*' }],
     ['a * the pattern has two wildcards for', { '*/*': '*' }],

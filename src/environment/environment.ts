@@ -68,7 +68,7 @@ const environmentOf = (
     if (!environment.includes('*')) return environment;
     const name = environment.replace('*', () => match[1]);
     const taken = Object.values(map).find(
-      (e) => !e.includes('*') && e.toLowerCase() === name.toLowerCase(),
+      (e) => e.toLowerCase() === name.toLowerCase(),
     );
     if (taken !== undefined)
       throw new Error(

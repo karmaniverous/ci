@@ -20256,7 +20256,7 @@ var environmentOf = (branch, map2) => {
     if (!environment.includes("*")) return environment;
     const name = environment.replace("*", () => match[1]);
     const taken = Object.values(map2).find(
-      (e) => !e.includes("*") && e.toLowerCase() === name.toLowerCase()
+      (e) => e.toLowerCase() === name.toLowerCase()
     );
     if (taken !== void 0)
       throw new Error(
