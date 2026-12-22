@@ -1,0 +1,7 @@
+# --- repo-tools: managed block start (do not edit) ---
+CHANGELOG.md
+package-lock.json
+# --- repo-tools: managed block end ---
+
+# Committed action bundles, written by npm run bundle.
+.github/actions/*/index.mjs

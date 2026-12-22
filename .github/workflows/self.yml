@@ -1,0 +1,104 @@
+name: CI
+
+# ci's own CI. The ci job calls the workflow by local path, in the shape every
+# caller uses, so a pull request here runs the workflow it changes.
+
+on:
+  pull_request:
+  push:
+    branches: [main, prod, 'release/**']
+    tags: ['*.*.*', '**/*.*.*']
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  id-token: write
+  pages: write
+  packages: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+
+  # The gates, until the workflow's own Checks job runs them.
+  gates:
+    name: Gates (${{ matrix.os }})
+    if: github.event_name != 'schedule'
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
+
+  # What the gates can't show: the actions run as actions, on both OSes.
+  action-tests:
+    name: Action tests (${{ matrix.os }})
+    if: github.event_name != 'schedule'
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: The secret scan fails on a live secret, wherever it is, and warns on a dead one
+        run: npx tsx scripts/secret-scan-e2e.ts
+      - name: The audit fails on a critical advisory, whatever the repo's .npmrc says
+        run: npx tsx scripts/npm-audit-e2e.ts
+      - id: detect
+        uses: $/.github/actions/ci-detect
+        with:
+          config: '{ "os": ["windows-latest"], "nodeVersions": ["24"] }'
+      - id: refused
+        continue-on-error: true
+        uses: $/.github/actions/ci-detect
+        with:
+          config: '{ "deploy": "serverless" }'
+      - id: secrets
+        uses: $/.github/actions/ci-secret-scan
+      - id: audit
+        uses: $/.github/actions/ci-npm-audit
+      - name: Check the outcomes
+        env:
+          MATRIX: ${{ steps.detect.outputs.matrix }}
+          SHA: ${{ steps.detect.outputs.sha }}
+          REFUSED: ${{ steps.refused.outcome }}
+          VERIFIED: ${{ steps.secrets.outputs.verified }}
+        run: |
+          set -x
+          [ "$MATRIX" = '{"include":[{"os":"windows-latest","node":"24"}]}' ]
+          [ "$SHA" = "$(git rev-parse HEAD)" ]
+          [ "$REFUSED" = failure ]
+          [ "$VERIFIED" = 0 ]

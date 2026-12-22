@@ -1,0 +1,6 @@
+# actionlint does not know GitHub's self-repository path ($/) yet
+# (rhysd/actionlint#760). verify:repo checks those references itself.
+paths:
+  .github/workflows/*.yml:
+    ignore:
+      - 'specifying action "\$/.+" in invalid format because ref is missing'

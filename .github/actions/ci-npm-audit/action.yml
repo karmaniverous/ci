@@ -1,0 +1,16 @@
+name: ci-npm-audit
+description: Audits the lockfile's runtime dependencies, with no install. A high or critical advisory fails unless the exceptions file accepts it.
+
+inputs:
+  exceptions-file:
+    description: The accepted advisories, a JSON array of id, reason and expires. It need not exist.
+    required: false
+    default: .npm-audit-exceptions.json
+  working-directory:
+    description: The repo root, relative to the workspace.
+    required: false
+    default: .
+
+runs:
+  using: node24
+  main: index.mjs

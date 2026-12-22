@@ -1,0 +1,13 @@
+# --- repo-tools: managed block start (do not edit) ---
+.nyc_output/
+.rollup.cache/
+.tsbuildinfo
+*.local
+local/
+coverage/
+dist/
+docs/
+esm/
+node_modules/
+context/
+# --- repo-tools: managed block end ---

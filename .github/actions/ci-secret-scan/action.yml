@@ -1,0 +1,30 @@
+name: ci-secret-scan
+description: Scans git history with a pinned, checksum-verified TruffleHog. A live secret fails; a possible one warns.
+
+inputs:
+  base:
+    description: Scan only the commits after this one. By default, the full history.
+    required: false
+    default: ''
+  exclude-file:
+    description: The repo's own path patterns to leave out, one regular expression per line. It need not exist.
+    required: false
+    default: .trufflehog-exclude
+  config-file:
+    description: A TruffleHog configuration file with detectors of the repo's own, relative to the repo root.
+    required: false
+    default: ''
+  working-directory:
+    description: The repo root, relative to the workspace, checked out with fetch-depth 0.
+    required: false
+    default: .
+
+outputs:
+  verified:
+    description: How many secrets were verified as live.
+  unverified:
+    description: How many possible secrets were not.
+
+runs:
+  using: node24
+  main: index.mjs
