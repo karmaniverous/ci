@@ -39224,6 +39224,14 @@ var nvmrcVersion = (text) => {
     throw new Error(`.nvmrc names no Node version: "${text.trim()}"`);
   return parsed.data;
 };
+var lowestVersion = (versions, floor) => {
+  if (floor !== void 0 && versions.includes(floor)) return floor;
+  const lowest = (v3) => (0, import_semver5.validRange)(v3) === null ? void 0 : (0, import_semver5.minVersion)(v3);
+  return versions.reduce((best, v3) => {
+    const [a3, b3] = [lowest(best), lowest(v3)];
+    return b3 && (!a3 || (0, import_semver5.compare)(b3, a3) < 0) ? v3 : best;
+  });
+};
 var nodeVersions = ({
   configured,
   floor,
@@ -39320,6 +39328,7 @@ var manifestSchema2 = external_exports.looseObject({
   engines: external_exports.looseObject({ node: external_exports.string().optional() }).optional(),
   scripts: external_exports.record(external_exports.string(), external_exports.string()).optional()
 });
+var nothingToRun = 'echo "package-commands is empty: nothing to run"';
 var readRepoManifest = async (root, dir) => {
   const path7 = join6(root, dir, "package.json");
   return parseJsonOrThrow(manifestSchema2, await readFile4(path7, "utf8"), path7);
@@ -39345,13 +39354,11 @@ var detect = async ({
   const manifest = await readRepoManifest(root, ".");
   const checkScript = await attempt(
     problems,
-    () => toScript(packageCommands(inputs))
+    () => toScript(packageCommands(inputs)) || nothingToRun
   );
   const docsScript = await attempt(
     problems,
-    () => toScript(
-      docsCommands(inputs, Object.hasOwn(manifest.scripts ?? {}, "docs"))
-    )
+    () => toScript(docsCommands(inputs, manifest.scripts?.docs !== void 0))
   );
   const configured = await attempt(problems, () => givenNodeVersions(inputs));
   const oses = await attempt(problems, () => testedOses(inputs));
@@ -39385,7 +39392,7 @@ var detect = async ({
   const publishable = packages.filter((p3) => p3.kinds.includes("library")).map((p3) => p3.dir);
   const packs = {
     os: oses[0],
-    node: versions.find((v3) => v3 === floor) ?? versions[0]
+    node: lowestVersion(versions, floor)
   };
   return {
     findings,

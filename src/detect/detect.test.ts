@@ -133,6 +133,16 @@ describe('detect', () => {
     expect(matrix.include.map((leg) => leg.pack)).toEqual([false, true]);
   });
 
+  it("gives Checks a script even for '[]', so that an empty one is a lost one", async () => {
+    const { packageScript } = await planOf({ 'package.json': library }, push, {
+      ...withDocs,
+      'package-commands': '[]',
+    });
+    expect(packageScript).toBe(
+      'echo "package-commands is empty: nothing to run"',
+    );
+  });
+
   it("uses .nvmrc's version where one is enough, and packs nothing private", async () => {
     expect(
       await planOf(

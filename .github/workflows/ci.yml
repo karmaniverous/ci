@@ -11,9 +11,11 @@ on:
   workflow_call:
     inputs:
       package-commands:
-        description: The commands that check the repo and build what it publishes, as a JSON array. '[]' runs none.
+        description: Required. The commands that check the repo and build what it publishes, as a JSON array. '[]' runs none.
         type: string
-        required: true
+        # Detect refuses a caller that leaves it out. If GitHub did, no job
+        # would start, and a required check would wait for ever.
+        required: false
       docs-commands:
         description: The commands that build the docs site into docs/, as a JSON array. Required when the root package.json has a docs script, and refused when it has none. '[]' builds none.
         type: string
@@ -116,8 +118,13 @@ jobs:
         with:
           token: ${{ secrets.READ_PACKAGES_TOKEN || github.token }}
           node-version: ${{ matrix.node }}
+      # GitHub drops a job output that holds a secret's value.
+      - name: Check that the package commands arrived
+        if: needs.detect.outputs.package-script == ''
+        run: |
+          echo "::error::The package commands didn't reach this job. GitHub drops them when they contain a secret's value."
+          exit 1
       - name: Run the package commands
-        if: needs.detect.outputs.package-script != ''
         run: ${{ needs.detect.outputs.package-script }}
       - name: Pack check
         if: matrix.pack

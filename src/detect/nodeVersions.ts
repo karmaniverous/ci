@@ -71,6 +71,26 @@ export const nvmrcVersion = (text: string): string => {
   return parsed.data;
 };
 
+/**
+ * Of the versions tested, the one closest to the lowest Node a user may have.
+ *
+ * @param versions - The versions Checks tests.
+ * @param floor - The Node floor, when a package has `engines.node`.
+ * @returns The floor itself when it is tested, or else the lowest version; a name such as `lts/*` counts as the highest.
+ */
+export const lowestVersion = (
+  versions: readonly string[],
+  floor: string | undefined,
+): string => {
+  if (floor !== undefined && versions.includes(floor)) return floor;
+  const lowest = (v: string) =>
+    validRange(v) === null ? undefined : minVersion(v);
+  return versions.reduce((best, v) => {
+    const [a, b] = [lowest(best), lowest(v)];
+    return b && (!a || compare(b, a) < 0) ? v : best;
+  });
+};
+
 /** Where the Node versions come from. */
 export interface NodeVersionSources {
   /** The `node-versions` input, when the caller gives it. */

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { nodeFloor, nodeVersions, nvmrcVersion } from './nodeVersions.ts';
+import {
+  lowestVersion,
+  nodeFloor,
+  nodeVersions,
+  nvmrcVersion,
+} from './nodeVersions.ts';
 
 const engines = (...ranges: (string | undefined)[]) =>
   ranges.map((node, i) => ({ dir: `packages/${String(i)}`, node }));
@@ -54,6 +59,18 @@ describe('nvmrcVersion', () => {
 
   it.each(['', '# none', 'latest!'])('refuses %j', (text) => {
     expect(() => nvmrcVersion(text)).toThrow('.nvmrc names no Node version');
+  });
+});
+
+describe('lowestVersion', () => {
+  it.each([
+    [['24', '24.0.0'], '24.0.0', '24.0.0'],
+    [['24', '22.13', '23'], '22.13.0', '22.13'],
+    [['lts/*', '24', '26'], undefined, '24'],
+    [['24', 'lts/*'], undefined, '24'],
+    [['lts/*', 'lts/jod'], undefined, 'lts/*'],
+  ])('of %j with floor %s takes %s', (versions, floor, expected) => {
+    expect(lowestVersion(versions, floor)).toBe(expected);
   });
 });
 

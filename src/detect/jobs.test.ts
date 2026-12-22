@@ -132,10 +132,10 @@ describe('ci.yml', () => {
     );
   });
 
-  it('takes every input Detect reads, and requires only the package commands', () => {
+  it('takes every input Detect reads, and leaves requiring them to it', () => {
     expect(
       Object.entries(inputs).map(([name, { required }]) => [name, required]),
-    ).toEqual(inputNames.map((name) => [name, name === 'package-commands']));
+    ).toEqual(inputNames.map((name) => [name, false]));
     const detect = jobs.detect.steps.at(-1)?.with;
     expect(detect).toEqual(
       Object.fromEntries(
@@ -144,9 +144,13 @@ describe('ci.yml', () => {
     );
   });
 
-  it("runs only the caller's commands, then the pack check on its one leg", () => {
+  it("runs only the caller's commands, failing when they are lost, then the pack check on its one leg", () => {
     expect(jobs.checks.steps.slice(2)).toMatchObject([
-      { run: '${{ needs.detect.outputs.package-script }}' },
+      {
+        if: "needs.detect.outputs.package-script == ''",
+        run: expect.stringContaining('exit 1') as string,
+      },
+      { if: '', run: '${{ needs.detect.outputs.package-script }}' },
       { uses: '$/.github/actions/ci-pack', if: 'matrix.pack' },
     ]);
     expect(jobs.docs.steps.at(-1)?.with.script).toBe(
@@ -156,7 +160,7 @@ describe('ci.yml', () => {
       .flatMap(({ steps }) => steps)
       .map(({ run }) => run)
       .filter((run) => run !== '');
-    expect(commands).toHaveLength(1);
+    expect(commands).toHaveLength(2);
   });
 
   it('publishes the site under the name this attempt gave it', () => {

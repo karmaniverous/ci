@@ -26,7 +26,12 @@ import {
   testedOses,
 } from './inputs.ts';
 import { type JobId, planJobs } from './jobs.ts';
-import { nodeFloor, nodeVersions, nvmrcVersion } from './nodeVersions.ts';
+import {
+  lowestVersion,
+  nodeFloor,
+  nodeVersions,
+  nvmrcVersion,
+} from './nodeVersions.ts';
 import { toScript } from './script.ts';
 import {
   duplicateJobs,
@@ -38,6 +43,9 @@ const manifestSchema = z.looseObject({
   engines: z.looseObject({ node: z.string().optional() }).optional(),
   scripts: z.record(z.string(), z.string()).optional(),
 });
+
+/** The script for `'[]'`. Checks fails on an empty one, which is how a lost one arrives. */
+const nothingToRun = 'echo "package-commands is empty: nothing to run"';
 
 /** A job matrix, as `strategy.matrix` takes it from `fromJSON`. */
 interface Matrix<T> {
@@ -114,13 +122,12 @@ export const detect = async ({
   const detection = await detectRepo(root);
   const packages = detection.packages.filter((p) => !p.template);
   const manifest = await readRepoManifest(root, '.');
-  const checkScript = await attempt(problems, () =>
-    toScript(packageCommands(inputs)),
+  const checkScript = await attempt(
+    problems,
+    () => toScript(packageCommands(inputs)) || nothingToRun,
   );
   const docsScript = await attempt(problems, () =>
-    toScript(
-      docsCommands(inputs, Object.hasOwn(manifest.scripts ?? {}, 'docs')),
-    ),
+    toScript(docsCommands(inputs, manifest.scripts?.docs !== undefined)),
   );
   const configured = await attempt(problems, () => givenNodeVersions(inputs));
   const oses = await attempt(problems, () => testedOses(inputs));
@@ -170,7 +177,7 @@ export const detect = async ({
   // Node a user may have can load it.
   const packs = {
     os: oses[0],
-    node: versions.find((v) => v === floor) ?? versions[0],
+    node: lowestVersion(versions, floor),
   };
   return {
     findings,
