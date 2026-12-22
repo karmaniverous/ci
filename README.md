@@ -8,7 +8,7 @@ The one CI for karmaniverous repos: a reusable workflow, and the actions it is b
 
 - **Detect** reads the repo's `package.json` files, `.nvmrc` and `.github`, with no install, and works out the rest of the run. It fails, with every problem at once, when the `ci` key is invalid, when no Node version suits every package's `engines.node` or none sets a lowest version, or when a workflow still references a `gha-workflows` repo. It warns when one of the repo's own workflows runs what `ci` already runs.
 - **Scan** checks the commit Detect resolved, with no install:
-  - **Secrets**: a pinned TruffleHog, checked against its release's checksums. A secret its provider confirms is live fails the run; any other is a warning. A pull request is scanned from its base; everything else, the weekly schedule included, over the full history, every branch the checkout holds included. A file that a merge commit changed itself is scanned too.
+  - **Secrets**: a TruffleHog pinned by version and SHA-256. A secret its provider confirms is live fails the run; any other is a warning. A pull request is scanned from its base; everything else, the weekly schedule included, over the full history, every branch the checkout holds included. A file that a merge commit changed itself is scanned too.
   - **npm audit**: a high or critical advisory in the lockfile's runtime dependencies fails the run. The audit asks npm's public registry, whatever the repo's `.npmrc` says.
 
 ## The `ci` key

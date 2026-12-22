@@ -1,7 +1,7 @@
 /**
  * Installs a pinned command-line tool from its GitHub release: downloads the
- * archive for this platform, checks it against the SHA-256 the release
- * publishes and unpacks it. Uses the network, writes to the directory it is
+ * archive for this platform, checks it against the SHA-256 it is
+ * pinned to and unpacks it. Uses the network, writes to the directory it is
  * given.
  *
  * @module
@@ -13,6 +13,14 @@ import { join } from 'node:path';
 import { retry, type RetryOptions } from './retry.ts';
 import { runOrThrow } from './run.ts';
 
+/** One platform's archive. */
+interface PinnedArchive {
+  /** The end of its file name, after the tool's name and version. */
+  suffix: string;
+  /** Its SHA-256, in lowercase hex. */
+  sha256: string;
+}
+
 /** A tool pinned to one GitHub release, with GoReleaser's file names. */
 export interface PinnedTool {
   /** The command's name. */
@@ -21,8 +29,8 @@ export interface PinnedTool {
   version: string;
   /** The repo that releases it, `owner/name`. */
   repo: string;
-  /** The end of the archive's file name, per `<process.platform>-<process.arch>`. */
-  archives: Readonly<Partial<Record<string, string>>>;
+  /** Its archives, per `<process.platform>-<process.arch>`. */
+  archives: Readonly<Partial<Record<string, PinnedArchive>>>;
 }
 
 /** Options for {@link installTool}. */
@@ -43,20 +51,13 @@ const tarCommand = () =>
     ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
     : 'tar';
 
-/** The SHA-256 a checksums file (`<sha256>  <file>` per line) gives a file. */
-const publishedChecksum = (checksums: string, file: string) =>
-  checksums
-    .split(/\r?\n/)
-    .map((line) => /^(?<sha256>[0-9a-f]{64}) [ *](?<name>\S+)$/.exec(line))
-    .find((match) => match?.groups?.name === file)?.groups?.sha256;
-
 /**
  * Install a pinned tool.
  *
  * @param tool - The tool.
  * @param options - Where to install it.
  * @returns The path of its executable.
- * @throws Error when the platform has no archive, a download fails, or the archive's checksum is missing or differs.
+ * @throws Error when the platform has no archive, a download fails, or the archive's checksum differs.
  */
 export const installTool = async (
   { name, version, repo, archives }: PinnedTool,
@@ -70,27 +71,21 @@ export const installTool = async (
   const archive = archives[platform];
   if (archive === undefined)
     throw new Error(`No ${name} archive for ${platform}`);
-  const get = (file: string) =>
-    retry(async () => {
-      const url = `https://github.com/${repo}/releases/download/v${version}/${file}`;
-      const response = await download(url);
-      if (!response.ok)
-        throw new Error(
-          `Cannot download ${url}: HTTP ${String(response.status)}`,
-        );
-      return Buffer.from(await response.arrayBuffer());
-    }, retries);
+  const file = `${name}_${version}_${archive.suffix}`;
+  const url = `https://github.com/${repo}/releases/download/v${version}/${file}`;
+  const bytes = await retry(async () => {
+    const response = await download(url);
+    if (!response.ok)
+      throw new Error(
+        `Cannot download ${url}: HTTP ${String(response.status)}`,
+      );
+    return Buffer.from(await response.arrayBuffer());
+  }, retries);
 
-  const file = `${name}_${version}_${archive}`;
-  const checksums = await get(`${name}_${version}_checksums.txt`);
-  const expected = publishedChecksum(checksums.toString('utf8'), file);
-  if (expected === undefined)
-    throw new Error(`${name} ${version} publishes no checksum for ${file}`);
-  const bytes = await get(file);
   const actual = createHash('sha256').update(bytes).digest('hex');
-  if (actual !== expected)
+  if (actual !== archive.sha256)
     throw new Error(
-      `Checksum mismatch for ${file}: expected ${expected}, got ${actual}`,
+      `Checksum mismatch for ${file}: expected ${archive.sha256}, got ${actual}`,
     );
 
   const dir = join(into, `${name}-${version}`);

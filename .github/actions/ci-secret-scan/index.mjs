@@ -1616,7 +1616,6 @@ var runOrThrow = async (command, args = [], options = {}) => {
 
 // src/tools/installTool.ts
 var tarCommand = () => process.platform === "win32" ? join3(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "tar";
-var publishedChecksum = (checksums, file2) => checksums.split(/\r?\n/).map((line) => /^(?<sha256>[0-9a-f]{64}) [ *](?<name>\S+)$/.exec(line)).find((match) => match?.groups?.name === file2)?.groups?.sha256;
 var installTool = async ({ name, version: version2, repo, archives }, {
   into,
   platform: platform2 = `${process.platform}-${process.arch}`,
@@ -1626,8 +1625,9 @@ var installTool = async ({ name, version: version2, repo, archives }, {
   const archive = archives[platform2];
   if (archive === void 0)
     throw new Error(`No ${name} archive for ${platform2}`);
-  const get = (file3) => retry(async () => {
-    const url2 = `https://github.com/${repo}/releases/download/v${version2}/${file3}`;
+  const file2 = `${name}_${version2}_${archive.suffix}`;
+  const url2 = `https://github.com/${repo}/releases/download/v${version2}/${file2}`;
+  const bytes = await retry(async () => {
     const response = await download(url2);
     if (!response.ok)
       throw new Error(
@@ -1635,16 +1635,10 @@ var installTool = async ({ name, version: version2, repo, archives }, {
       );
     return Buffer.from(await response.arrayBuffer());
   }, retries);
-  const file2 = `${name}_${version2}_${archive}`;
-  const checksums = await get(`${name}_${version2}_checksums.txt`);
-  const expected = publishedChecksum(checksums.toString("utf8"), file2);
-  if (expected === void 0)
-    throw new Error(`${name} ${version2} publishes no checksum for ${file2}`);
-  const bytes = await get(file2);
   const actual = createHash("sha256").update(bytes).digest("hex");
-  if (actual !== expected)
+  if (actual !== archive.sha256)
     throw new Error(
-      `Checksum mismatch for ${file2}: expected ${expected}, got ${actual}`
+      `Checksum mismatch for ${file2}: expected ${archive.sha256}, got ${actual}`
     );
   const dir = join3(into, `${name}-${version2}`);
   await mkdir2(dir, { recursive: true });
@@ -1659,9 +1653,18 @@ var trufflehog = {
   version: "3.100.2",
   repo: "trufflesecurity/trufflehog",
   archives: {
-    "linux-x64": "linux_amd64.tar.gz",
-    "linux-arm64": "linux_arm64.tar.gz",
-    "win32-x64": "windows_amd64.tar.gz"
+    "linux-x64": {
+      suffix: "linux_amd64.tar.gz",
+      sha256: "95768c11ecada399e88df145e9ea00fee3a83f473a63498892b492b168b06ee6"
+    },
+    "linux-arm64": {
+      suffix: "linux_arm64.tar.gz",
+      sha256: "50c31206b9a4e8db118b673af3085d5b4d326d73e472219232724bf0a2685a63"
+    },
+    "win32-x64": {
+      suffix: "windows_amd64.tar.gz",
+      sha256: "f36a5a58cb39741ada5f0d972a947a1efc5c9574bde2e0a6b4e4de609eee3e6c"
+    }
   }
 };
 
