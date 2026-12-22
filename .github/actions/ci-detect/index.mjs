@@ -38713,7 +38713,7 @@ var detectRepo = async (root = ".") => {
 // node_modules/@karmaniverous/repo-tools/dist/chunks/githubRepo-BIgfdx-f.js
 var repositorySchema = external_exports.union([external_exports.string(), external_exports.object({ url: external_exports.string() })]).optional();
 
-// node_modules/@karmaniverous/repo-tools/dist/chunks/pluginVersion-Nn4rLpkM.js
+// node_modules/@karmaniverous/repo-tools/dist/chunks/pluginVersion-CrJ-DREV.js
 var import_semver = __toESM(require_semver2(), 1);
 
 // node_modules/jsonc-parser/lib/esm/impl/scanner.js
