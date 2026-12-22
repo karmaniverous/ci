@@ -11,7 +11,7 @@ inputs:
     required: false
     default: ${{ github.sha }}
   attempt:
-    description: The run's attempt.
+    description: The run's attempt; 1 skips the check. Pass 2 to check first attempts too.
     required: false
     default: ${{ github.run_attempt }}
   token:

@@ -114,6 +114,9 @@ jobs:
       queue: max
     steps:
       - uses: actions/checkout@v7
+      - uses: karmaniverous/ci/.github/actions/ci-setup@v1
+        with:
+          node-version: '24'
       # Sign in to the target here, if counting its deploys needs that.
       - uses: karmaniverous/ci/.github/actions/ci-deploy-gate@v1
         with:
@@ -123,10 +126,12 @@ jobs:
       - run: npm run deploy
 ```
 
-- **`ci-environment`** maps the branch to its environment. A branch's own entry wins, then the first pattern that matches: `*` matches within one path segment, and `**` across them. A `*` in the environment's name stands for what the pattern's one wildcard matched, so `preview/blue` deploys to `blue` above. A branch that would reach another entry's environment that way, such as `preview/prod`, fails. Only a push or a manual run deploys; a pull request gets its base branch's environment, with `deploy` false, and a tag gets none.
-- **The concurrency group** makes deploys to one environment wait for each other. `queue: max` keeps every one of them, where GitHub would otherwise cancel all but the newest that waits.
-- **`ci-deploy-gate`** is for a target that takes only so many deploys at once, across all environments. It waits until your command prints a number below `limit`. After `wait-minutes`, 20 unless you say, it warns and lets the job go on. Several jobs can pass at the same moment, so leave the limit some room.
-- **`ci-superseded`** fails a re-run whose branch has a newer commit, or is gone, so that it can't put an old commit back. To roll back, revert the commit on the branch. Put it right before the deploy, after every wait.
+- **`ci-environment`** maps the branch to its environment. A branch's own entry wins, then the first pattern that matches: `*` matches within one path segment, and `**` across them. A `*` in the environment's name stands for what the pattern's one wildcard matched, so `preview/blue` deploys to `blue` above. A branch that would reach an environment another entry names in full that way, such as `preview/prod`, fails; two entries whose names both have a `*` can still meet in one environment. Only a push or a manual run deploys; a pull request gets its base branch's environment, with `deploy` false, and a tag gets none.
+- **The concurrency group** makes deploys to one environment wait for each other. `queue: max` keeps up to 100 of them, where GitHub would otherwise cancel all but the newest that waits.
+- **`ci-deploy-gate`** is for a target that takes only so many deploys at once, across all environments. It waits until your command prints a number below `limit`. After `wait-minutes`, 20 unless you say, it warns and lets the job go on. A count that takes over a minute has failed, and the step fails after three failures in a row. Several jobs can pass at the same moment, so leave the limit some room.
+- **`ci-superseded`** fails a re-run whose branch has a newer commit, or is gone, so that it doesn't put an old commit back. To roll back, revert the commit on the branch. Put it right before the deploy, after every wait. It leaves two cases to you:
+  - Two pushes close together can reach the concurrency group in either order, and a first attempt isn't checked. Pass `attempt: 2` to check every attempt; the older push's deploy then fails if it comes last.
+  - It compares a commit with its own branch only. Where several branches share an environment, as `release/**` does above, re-running an older release's deploy puts that release back.
 
 ## Actions
 
