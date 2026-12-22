@@ -1599,7 +1599,7 @@ var run = (command, args = [], { input: input2, encoding: encoding2 = "utf8", ti
     });
   }
   const timer = timeout === void 0 ? void 0 : setTimeout(() => {
-    child2.kill();
+    child2.kill("SIGKILL");
     child2.stdout.destroy();
     child2.stderr.destroy();
     reject(

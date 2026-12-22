@@ -1592,7 +1592,7 @@ var run = (command, args = [], { input: input2, encoding = "utf8", timeout, ...o
     });
   }
   const timer = timeout === void 0 ? void 0 : setTimeout(() => {
-    child2.kill();
+    child2.kill("SIGKILL");
     child2.stdout.destroy();
     child2.stderr.destroy();
     reject(

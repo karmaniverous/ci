@@ -61,8 +61,9 @@ export const run = (
       timeout === undefined
         ? undefined
         : setTimeout(() => {
-            child.kill();
-            // What the command started may live on and hold these open.
+            // A command can ignore SIGTERM, and what it started may live on and
+            // hold its output open. Either would keep this process running.
+            child.kill('SIGKILL');
             child.stdout.destroy();
             child.stderr.destroy();
             reject(
