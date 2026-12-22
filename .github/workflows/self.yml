@@ -85,10 +85,9 @@ jobs:
         uses: $/.github/actions/ci-pack
         with:
           working-directory: local/fixtures/broken
-      # One artifact a run: the site's name is fixed, and only Linux publishes.
       - uses: $/.github/actions/ci-docs
         with:
-          upload: ${{ runner.os == 'Linux' }}
+          artifact: site-${{ matrix.os }}-${{ github.run_attempt }}
           working-directory: local/fixtures/library
       - id: no-site
         continue-on-error: true
@@ -96,6 +95,11 @@ jobs:
         with:
           path: elsewhere
           working-directory: local/fixtures/library
+      - id: stale-site
+        continue-on-error: true
+        uses: $/.github/actions/ci-docs
+        with:
+          working-directory: local/fixtures/registry
       - uses: $/.github/actions/ci-result
         with:
           needs: '{ "scan": { "result": "success" }, "docs": { "result": "skipped" } }'
@@ -113,6 +117,7 @@ jobs:
           REFUSED: ${{ steps.refused.outcome }}
           BROKEN_PACK: ${{ steps.broken-pack.outcome }}
           NO_SITE: ${{ steps.no-site.outcome }}
+          STALE_SITE: ${{ steps.stale-site.outcome }}
           SKIPPED: ${{ steps.skipped.outcome }}
           VERIFIED: ${{ steps.secrets.outputs.verified }}
         run: |
@@ -123,8 +128,9 @@ jobs:
           [ "$VERIFIED" = 0 ]
           [ "$BROKEN_PACK" = failure ]
           [ "$NO_SITE" = failure ]
+          [ "$STALE_SITE" = failure ]
           [ "$SKIPPED" = failure ]
           cd local/fixtures
-          [ "$(cat library/installed.json)" = '{"setup":true,"registryToken":false,"tokens":[]}' ]
-          [ "$(cat broken/installed.json)" = '{"setup":false,"registryToken":false,"tokens":[]}' ]
-          [ "$(cat registry/installed.json)" = '{"setup":false,"registryToken":true,"tokens":["PACKAGES_TOKEN"]}' ]
+          [ "$(cat library/installed.json)" = '{"setup":true,"registryToken":false,"strayToken":false}' ]
+          [ "$(cat broken/installed.json)" = '{"setup":false,"registryToken":false,"strayToken":false}' ]
+          [ "$(cat registry/installed.json)" = '{"setup":false,"registryToken":true,"strayToken":false}' ]

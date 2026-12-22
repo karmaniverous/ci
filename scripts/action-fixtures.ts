@@ -2,8 +2,9 @@
  * Writes the repos the Action tests job runs the actions on, with their
  * lockfiles, into the folder it is given: `library`, a small package that
  * builds, packs and has docs; `broken`, the same but for an entry point its
- * tarball lacks; and `registry`, whose `.npmrc` names GitHub Packages. Each
- * install records in `installed.json` what it could see. Runs npm.
+ * tarball lacks; and `registry`, whose `.npmrc` names GitHub Packages, with
+ * a token line of its own, and whose docs script leaves an old site as it was.
+ * Each install records in `installed.json` what it could see. Runs npm.
  *
  * @module
  */
@@ -20,15 +21,16 @@ const { devDependencies, dependencies } = JSON.parse(
 const ownVersion = (name: string) => [name, devDependencies[name]] as const;
 const tarball = dependencies['@karmaniverous/repo-tools'].replace('file:', '');
 
-/** Record whether the setup script ran, whether npm had a token and which variables held one. */
+/** Record whether the setup script ran, whether npm has a token for GitHub Packages and whether one is left elsewhere. */
 const record = `
 const { execSync } = require('node:child_process');
 const { existsSync, writeFileSync } = require('node:fs');
+const key = '//npm.pkg.github.com/:_authToken';
 const config = execSync('npm config list', { encoding: 'utf8' });
 writeFileSync('installed.json', JSON.stringify({
   setup: existsSync('setup.txt'),
-  registryToken: config.includes('//npm.pkg.github.com/:_authToken = (protected)'),
-  tokens: ['TOKEN', 'PACKAGES_TOKEN'].filter((name) => name in process.env),
+  registryToken: config.includes(key + ' = (protected)') && Boolean(process.env['npm_config_' + key]),
+  strayToken: 'TOKEN' in process.env,
 }));
 `;
 
@@ -73,10 +75,17 @@ const fixtures: Readonly<Record<string, Record<string, string>>> = {
     'package.json': JSON.stringify(library('./dist/missing.d.ts')),
   },
   registry: {
-    '.npmrc': '@fixture:registry=https://npm.pkg.github.com\n',
+    // sh drops a variable with such a name, and the recorder looks for it.
+    '.npmrc': [
+      '@fixture:registry=https://npm.pkg.github.com',
+      '//npm.pkg.github.com/:_authToken=${NOT_SET}',
+      'script-shell=bash',
+      '',
+    ].join('\n'),
+    'docs/index.html': 'left from before',
     'package.json': JSON.stringify({
       name: 'registry',
-      scripts: { postinstall: 'node record.cjs' },
+      scripts: { docs: 'node --version', postinstall: 'node record.cjs' },
     }),
   },
 };

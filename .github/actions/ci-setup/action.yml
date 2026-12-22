@@ -42,8 +42,9 @@ runs:
         token=$TOKEN
         unset TOKEN
         if [ -f .npmrc ] && grep -qF npm.pkg.github.com .npmrc; then
-          # The committed file names the variable; npm reads its value.
-          export PACKAGES_TOKEN="$token"
-          export NPM_CONFIG_USERCONFIG="$GITHUB_ACTION_PATH/github-packages.npmrc"
+          # npm puts a setting from the environment before the repo's .npmrc,
+          # which may hold a token line of its own for local use.
+          env "npm_config_//npm.pkg.github.com/:_authToken=$token" npm ci
+        else
+          npm ci
         fi
-        npm ci
