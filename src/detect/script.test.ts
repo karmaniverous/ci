@@ -21,11 +21,12 @@ describe('toScript', () => {
 
   it('runs every command, each from the same directory', async () => {
     expect(
-      await bash(['cd / && echo one', 'echo two; exit 0', 'echo "$OLDPWD-"']),
-    ).toMatchObject({
-      code: 0,
-      stdout: expect.stringMatching(/^one\ntwo\n/) as string,
-    });
+      await bash([
+        'cd / && pwd',
+        'echo two; exit 0',
+        '[ "$PWD" != / ] && echo back',
+      ]),
+    ).toMatchObject({ code: 0, stdout: '/\ntwo\nback\n' });
   });
 
   it('is empty when there are no commands', () => {
