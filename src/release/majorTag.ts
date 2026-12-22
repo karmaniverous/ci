@@ -31,7 +31,7 @@ export const majorTagOf = (version: string): string => {
  * @param root - The repo.
  * @param version - The release, whose tag is on `origin`.
  * @returns The tag that moved, and the commit it now names.
- * @throws Error when the version is not a release, or git fails.
+ * @throws Error when the version is not a release or has no tag on `origin`, or git fails.
  */
 export const moveMajorTag = async (
   root: string,
@@ -39,9 +39,19 @@ export const moveMajorTag = async (
 ): Promise<{ tag: string; commit: string }> => {
   const tag = majorTagOf(version);
   const git = (...args: string[]) => runOrThrow('git', args, { cwd: root });
-  await git('fetch', '--no-tags', 'origin', `refs/tags/${version}`);
-  // The commit, not the tag object an annotated tag names.
-  const commit = await git('rev-parse', 'FETCH_HEAD^{commit}');
-  await git('push', '--force', 'origin', `${commit}:refs/tags/${tag}`);
+  const release = `refs/tags/${version}`;
+  // For an annotated tag, the second line names its commit.
+  const listed = await git('ls-remote', 'origin', release, `${release}^{}`);
+  const commit = listed.split('\n').at(-1)?.split('\t')[0];
+  if (!commit)
+    throw new Error(`origin has no tag ${version}; release it first`);
+  await git('fetch', '--no-tags', 'origin', release);
+  await git(
+    'push',
+    '--force',
+    '--no-follow-tags',
+    'origin',
+    `${commit}:refs/tags/${tag}`,
+  );
   return { tag, commit };
 };

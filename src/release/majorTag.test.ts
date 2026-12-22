@@ -21,16 +21,17 @@ describe('majorTagOf', () => {
 });
 
 describe('moveMajorTag', () => {
-  /** A clone of a repo with the releases 1.0.0 and 1.1.0, each on a commit of its own. */
+  /** A repo with the releases 1.0.0 and 1.1.0, each on a commit of its own, and a clone from before the second. */
   const released = async () => {
     const origin = await gitRepo();
     await git(origin, 'tag', '-a', '1.0.0', '-m', 'one');
     const first = await git(origin, 'rev-parse', 'HEAD');
-    await git(origin, 'commit', '--allow-empty', '-m', 'two');
-    await git(origin, 'tag', '-a', '1.1.0', '-m', 'two');
-    const second = await git(origin, 'rev-parse', 'HEAD');
     const clone = await tempRepo();
     await git(clone, 'clone', '--no-tags', origin, '.');
+    await git(origin, 'commit', '--allow-empty', '-m', 'two');
+    // A lightweight tag; release-it's own are annotated.
+    await git(origin, 'tag', '1.1.0');
+    const second = await git(origin, 'rev-parse', 'HEAD');
     return { origin, clone, first, second };
   };
 
@@ -49,7 +50,17 @@ describe('moveMajorTag', () => {
   it('fails, and moves nothing, when the release was never pushed', async () => {
     const { origin, clone } = await released();
     await git(clone, 'tag', '1.2.0');
-    await expect(moveMajorTag(clone, '1.2.0')).rejects.toThrow('1.2.0');
+    await expect(moveMajorTag(clone, '1.2.0')).rejects.toThrow(
+      'origin has no tag 1.2.0',
+    );
     expect(await git(origin, 'tag', '--list', 'v1')).toBe('');
+  });
+
+  it('pushes no other tag, whatever git is set to', async () => {
+    const { origin, clone } = await released();
+    await git(clone, 'config', 'push.followTags', 'true');
+    await git(clone, 'tag', '-a', '1.0.5', '-m', 'mine');
+    await moveMajorTag(clone, '1.1.0');
+    expect(await git(origin, 'tag', '--list', '1.0.5')).toBe('');
   });
 });
