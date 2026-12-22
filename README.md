@@ -2,7 +2,45 @@
 
 The one CI for karmaniverous repos: a reusable workflow, and the actions it is built from. A repo calls it through one small file that [`@karmaniverous/repo-tools`](https://github.com/karmaniverous/repo-tools) writes, and keeps its settings in `package.json`.
 
-> **Status: under construction.** The jobs and the deploy actions are in place. The caller file and the adoption guide follow before 1.0.0.
+## Adopting
+
+[`repo-tools`' README](https://github.com/karmaniverous/repo-tools#readme) covers the repo's side: installing it, and `repo-tools sync`, which writes the caller, `.github/workflows/ci.yml`:
+
+```yaml
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, prod, 'release/**']
+    tags: ['*.*.*', '**/*.*.*']
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  id-token: write
+  pages: write
+  packages: read
+
+jobs:
+  ci:
+    uses: karmaniverous/ci/.github/workflows/ci.yml@v1
+    secrets: inherit
+```
+
+Every repo's caller is the same: what differs between repos is in the [`ci` key](#the-ci-key). The permissions are the most any job may have, and each job takes only what it needs. Then:
+
+1. Remove the workflows `ci` replaces, and every reference to a `gha-workflows` repo. Detect names those references, and the jobs that run the tests, `verify` or the pack check; look for the rest, such as an old lint or docs workflow, yourself.
+2. Open a pull request, and add what the repo needs to its `ci` key until `ci / Result` passes. A check of its own goes in the `verify:repo` script, or in `extraChecks` when it needs setup or an OS of its own. Keep a workflow of the repo's own only for what neither can do, such as a service container.
+3. Once it passes, make `ci / Result` the required check (Settings, Rules or Branches) in place of the old ones, which no longer run. Other open pull requests need `main` merged into them before they can pass it.
+4. Merge. The push to `main` is the first run to scan the full history for secrets, so it can fail where the pull request, which scans only its own commits, passed. Revoke every live secret it finds, then [exclude the path](#exceptions).
+5. If the repo publishes docs or installs from GitHub Packages, see [what can't be set from a workflow](#what-cant-be-set-from-a-workflow).
 
 ## Jobs
 
@@ -21,7 +59,7 @@ The one CI for karmaniverous repos: a reusable workflow, and the actions it is b
 
 Pack, Extra checks and Docs run on Linux, unless an extra check names another OS. The jobs that need one Node version use the one in `.nvmrc`, or else the last one Checks tests.
 
-Two things can't be set from a workflow:
+### What can't be set from a workflow
 
 - **Publishing docs** needs GitHub Pages set to deploy from GitHub Actions (Settings, Pages), and the `github-pages` environment to accept the release tags (Settings, Environments): GitHub lets only the default branch deploy there until you add the tag rules `*.*.*` and `*/*.*.*`.
 - **GitHub Packages**: when the repo's `.npmrc` names `npm.pkg.github.com`, the install reads it with the run's own token, so the package must give the repo read access. For a package that can't, such as another organization's private one, add a `READ_PACKAGES_TOKEN` secret, which the install then uses instead. Either one outranks a token line for `npm.pkg.github.com` in the `.npmrc`. Give the secret a token that can only read packages, because dependencies' install scripts can see it. GitHub gives a pull request from a fork no secrets, and one from Dependabot only Dependabot's, so add it there too. `secrets: inherit` passes it on; a caller with another owner passes it by name.
@@ -149,6 +187,34 @@ The actions work on Linux and Windows and can be used on their own. Each `action
 | [`ci-environment`](.github/actions/ci-environment/action.yml) | Maps the branch to its environment, and says whether the run may deploy                |
 | [`ci-deploy-gate`](.github/actions/ci-deploy-gate/action.yml) | Waits while the target has too many deploys in progress                                |
 | [`ci-superseded`](.github/actions/ci-superseded/action.yml)   | Fails a re-run whose branch has moved on                                               |
+
+## Versions
+
+Every release has a tag of its own, such as `1.2.3`, that never moves. The major tag, `v1`, names the release callers run, and only the owner moves it.
+
+These are what a major version protects. Removing or renaming one, or changing what it means, takes a new major:
+
+- the `ci` keys, and the files under [Exceptions](#exceptions);
+- the scripts the jobs run: `verify`, `build` and `docs`;
+- the job names, `ci / Result` above all;
+- the permissions and secrets a caller passes;
+- the actions' inputs and outputs.
+
+To release, run this on an up-to-date `main`, with a `GITHUB_TOKEN` in the environment for the GitHub release:
+
+```bash
+npx release-it 1.2.3
+```
+
+It runs `verify`, writes the version and the changelog, commits and pushes both to `main` with the tag, and makes the GitHub release. If `main` has required checks, you need the right to bypass them. When CI has passed on the new tag, point `v1` at it, and every caller runs it from then on:
+
+```bash
+npm run major 1.2.3
+```
+
+**To roll back**, run that second command with the version to go back to. A run that already failed on the bad release needs "Re-run all jobs": GitHub's "Re-run failed jobs" keeps the release it started with.
+
+A prerelease (`npx release-it 1.3.0-0`) moves no major tag, and `npm run major` refuses it. To try one, pin its tag in one repo's caller, on a branch. `repo-tools sync --check` refuses any pin but `v1` and is the first step of `verify`, so Checks fails there; judge the trial by the other jobs.
 
 ## Development
 

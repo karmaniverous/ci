@@ -39287,8 +39287,11 @@ var workflowSchema = external_exports.looseObject({
     })
   ).optional()
 });
+var callerPath = ".github/workflows/ci.yml";
 var duplicatePattern = /\bnpm (?:test|t|tst|pack|run(?:-script)? (?:test|verify))(?![\w:-])|\brepo-tools (?:verify|pack-check)\b/;
-var duplicateJobs = (files) => files.filter(({ path: path7 }) => path7.startsWith(".github/workflows/")).flatMap(({ path: path7, text }) => {
+var duplicateJobs = (files) => files.filter(
+  ({ path: path7 }) => path7.startsWith(".github/workflows/") && path7 !== callerPath
+).flatMap(({ path: path7, text }) => {
   const warn = (message) => ({
     level: "warning",
     message: `${path7}: ${message}`,

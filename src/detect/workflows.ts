@@ -93,19 +93,25 @@ const workflowSchema = z.looseObject({
     .optional(),
 });
 
+/** The caller, which `repo-tools` writes; in `ci` itself, the workflow it calls. */
+const callerPath = '.github/workflows/ci.yml';
+
 /** The commands `ci` already runs: the tests, the shared gates and the pack check. */
 const duplicatePattern =
   /\bnpm (?:test|t|tst|pack|run(?:-script)? (?:test|verify))(?![\w:-])|\brepo-tools (?:verify|pack-check)\b/;
 
 /**
- * Each job of the repo's own workflows that runs what `ci` already runs.
+ * Each job of the repo's own workflows, the caller aside, that runs what `ci` already runs.
  *
  * @param files - The repo's workflow and action files.
  * @returns A warning per job, and one per workflow that can't be read.
  */
 export const duplicateJobs = (files: readonly YamlFile[]): Finding[] =>
   files
-    .filter(({ path }) => path.startsWith('.github/workflows/'))
+    .filter(
+      ({ path }) =>
+        path.startsWith('.github/workflows/') && path !== callerPath,
+    )
     .flatMap(({ path, text }): Finding[] => {
       const warn = (message: string): Finding => ({
         level: 'warning',

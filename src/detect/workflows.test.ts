@@ -100,6 +100,13 @@ describe('duplicateJobs', () => {
     ).toEqual([]);
   });
 
+  it('leaves the file repo-tools writes, and ci keeps its own workflow in, alone', () => {
+    const [{ text }] = workflow('npm run verify');
+    expect(duplicateJobs([{ path: '.github/workflows/ci.yml', text }])).toEqual(
+      [],
+    );
+  });
+
   it('warns about a file it cannot read', () => {
     expect(duplicateJobs([{ path, text: 'jobs: [' }])).toEqual([
       expect.objectContaining({
