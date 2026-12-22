@@ -12,11 +12,12 @@ import { basename, join } from 'node:path';
 import { type Detection, detectRepo } from '@karmaniverous/repo-tools';
 import { z } from 'zod';
 
+import type { RunEvent } from '../actions/event.ts';
 import { messageOf } from '../actions/messageOf.ts';
 import { parseJsonOrThrow, parseOrThrow } from '../actions/parseOrThrow.ts';
 import { type Finding, hasErrors } from '../actions/report.ts';
 import { type CiConfig, ciConfigSchema, type Os } from './config.ts';
-import { planEvent, type RunEvent } from './event.ts';
+import { planEvent } from './event.ts';
 import { type JobId, planJobs } from './jobs.ts';
 import { nodeFloor, nodeVersions, nvmrcVersion } from './nodeVersions.ts';
 import { toScript } from './script.ts';

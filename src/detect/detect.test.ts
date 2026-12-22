@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import type { RunEvent } from '../actions/event.ts';
 import { type RepoFiles, useTempRepos } from '../testing/tempRepo.ts';
 import { detect, type RunPlan } from './detect.ts';
-import type { RunEvent } from './event.ts';
 
 const tempRepo = useTempRepos();
 const push: RunEvent = { name: 'push', ref: 'refs/heads/main', payload: {} };

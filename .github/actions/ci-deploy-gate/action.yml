@@ -1,0 +1,26 @@
+name: ci-deploy-gate
+description: Waits while the target already has too many deploys in progress. When the wait runs out, warns and lets the job go on.
+
+inputs:
+  command:
+    description: A Bash script that prints how many deploys are in progress, and nothing else. The step fails when it still fails after two more tries.
+    required: true
+  limit:
+    description: How many deploys may be in progress at once. The gate opens when fewer are.
+    required: true
+  wait-minutes:
+    description: The longest wait.
+    required: false
+    default: '20'
+  poll-seconds:
+    description: The time between two looks.
+    required: false
+    default: '15'
+
+outputs:
+  timed-out:
+    description: true when the wait ran out and the target was still busy.
+
+runs:
+  using: node24
+  main: index.mjs

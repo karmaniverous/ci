@@ -9583,9 +9583,6 @@ var require_dist = __commonJS({
   }
 });
 
-// src/detect/index.ts
-import { readFile as readFile4 } from "node:fs/promises";
-
 // node_modules/@actions/core/lib/core.js
 var core_exports = {};
 __export(core_exports, {
@@ -38983,14 +38980,14 @@ var extensionSchema = external_exports.object({
   tokens: external_exports.record(external_exports.string().regex(tokenNamePattern), external_exports.string()).default({})
 });
 
-// src/actions/log.ts
-import { randomUUID as randomUUID2 } from "node:crypto";
-import { EOL as EOL6 } from "node:os";
-var log = (text) => {
-  const token = randomUUID2();
-  process.stdout.write(
-    [`::stop-commands::${token}`, text, `::${token}::`, ""].join(EOL6)
-  );
+// src/actions/event.ts
+import { readFile as readFile2 } from "node:fs/promises";
+
+// src/actions/env.ts
+var env = (name) => {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set; run this in GitHub Actions`);
+  return value;
 };
 
 // src/actions/parseOrThrow.ts
@@ -39008,6 +39005,32 @@ var parseJsonOrThrow = (schema, text, where) => {
     throw new Error(`${where} is not valid JSON`, { cause: error63 });
   }
   return parseOrThrow2(schema, json2, where);
+};
+
+// src/actions/event.ts
+var eventPayloadSchema = external_exports.looseObject({
+  pull_request: external_exports.looseObject({ base: external_exports.looseObject({ ref: external_exports.string(), sha: external_exports.string() }) }).optional(),
+  /** Whether a push deleted its branch or tag. */
+  deleted: external_exports.boolean().optional()
+});
+var readEvent = async () => ({
+  name: env("GITHUB_EVENT_NAME"),
+  ref: env("GITHUB_REF"),
+  payload: parseJsonOrThrow(
+    eventPayloadSchema,
+    await readFile2(env("GITHUB_EVENT_PATH"), "utf8"),
+    "event payload"
+  )
+});
+
+// src/actions/log.ts
+import { randomUUID as randomUUID2 } from "node:crypto";
+import { EOL as EOL6 } from "node:os";
+var log = (text) => {
+  const token = randomUUID2();
+  process.stdout.write(
+    [`::stop-commands::${token}`, text, `::${token}::`, ""].join(EOL6)
+  );
 };
 
 // src/actions/report.ts
@@ -39070,7 +39093,7 @@ var runOrThrow = async (command, args = [], options = {}) => {
 
 // src/detect/detect.ts
 import { existsSync as existsSync3 } from "node:fs";
-import { readFile as readFile3 } from "node:fs/promises";
+import { readFile as readFile4 } from "node:fs/promises";
 import { basename as basename4, join as join6 } from "node:path";
 
 // src/detect/config.ts
@@ -39117,9 +39140,6 @@ var ciConfigSchema = external_exports.strictObject({
 
 // src/detect/event.ts
 var import_semver2 = __toESM(require_semver2(), 1);
-var eventPayloadSchema = external_exports.looseObject({
-  pull_request: external_exports.looseObject({ base: external_exports.looseObject({ sha: external_exports.string() }) }).optional()
-});
 var isReleaseTag = (ref, folders) => {
   const prefix = "refs/tags/";
   if (!ref.startsWith(prefix)) return false;
@@ -39211,7 +39231,7 @@ ${command}
 
 // src/detect/workflows.ts
 var import_yaml = __toESM(require_dist(), 1);
-import { readdir as readdir3, readFile as readFile2 } from "node:fs/promises";
+import { readdir as readdir3, readFile as readFile3 } from "node:fs/promises";
 import { join as join5, sep as sep4 } from "node:path";
 var dirs = [".github/workflows", ".github/actions"];
 var isMissing = (error63) => error63 instanceof Error && "code" in error63 && error63.code === "ENOENT";
@@ -39229,7 +39249,7 @@ var readWorkflowFiles = async (root) => {
   return Promise.all(
     paths.sort().map(async (path7) => ({
       path: path7,
-      text: await readFile2(join5(root, path7), "utf8")
+      text: await readFile3(join5(root, path7), "utf8")
     }))
   );
 };
@@ -39286,7 +39306,7 @@ var manifestSchema2 = external_exports.looseObject({
 });
 var readRepoManifest = async (root, dir) => {
   const path7 = join6(root, dir, "package.json");
-  return parseJsonOrThrow(manifestSchema2, await readFile3(path7, "utf8"), path7);
+  return parseJsonOrThrow(manifestSchema2, await readFile4(path7, "utf8"), path7);
 };
 var attempt = async (findings, step) => {
   try {
@@ -39325,7 +39345,7 @@ var detect = async ({
   );
   const nvmrc = await attempt(problems, async () => {
     const path7 = join6(root, ".nvmrc");
-    return existsSync3(path7) ? nvmrcVersion(await readFile3(path7, "utf8")) : void 0;
+    return existsSync3(path7) ? nvmrcVersion(await readFile4(path7, "utf8")) : void 0;
   });
   const versions = settings === void 0 || problems.length > 0 ? void 0 : await attempt(
     problems,
@@ -39375,25 +39395,12 @@ var detect = async ({
 };
 
 // src/detect/index.ts
-var env = (name) => {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} is not set; run this in GitHub Actions`);
-  return value;
-};
 await runAction(async () => {
   const root = getInput("working-directory") || ".";
   const { findings, plan } = await detect({
     root,
     config: getInput("config"),
-    event: {
-      name: env("GITHUB_EVENT_NAME"),
-      ref: env("GITHUB_REF"),
-      payload: parseJsonOrThrow(
-        eventPayloadSchema,
-        await readFile4(env("GITHUB_EVENT_PATH"), "utf8"),
-        "event payload"
-      )
-    }
+    event: await readEvent()
   });
   report(findings);
   if (plan === void 0) return;

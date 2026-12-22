@@ -2,7 +2,7 @@
 
 The one CI for karmaniverous repos: a reusable workflow, and the actions it is built from. A repo calls it through one small file that [`@karmaniverous/repo-tools`](https://github.com/karmaniverous/repo-tools) writes, and keeps its settings in `package.json`.
 
-> **Status: under construction.** The workflow has every job but Deploy. That follows before 1.0.0, with the caller file and the adoption guide.
+> **Status: under construction.** The jobs and the deploy actions are in place. The caller file and the adoption guide follow before 1.0.0.
 
 ## Jobs
 
@@ -76,9 +76,61 @@ Two optional files at the repo root:
   ]
   ```
 
+## Deploying
+
+The workflow deploys nothing but docs: `none` is the only deploy target so far. A repo that deploys adds a workflow of its own, built from three actions that know nothing about the target:
+
+```yaml
+name: Deploy
+
+on:
+  push:
+    branches: [main, dev, 'release/**', 'preview/*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      environment: ${{ steps.environment.outputs.environment }}
+      deploy: ${{ steps.environment.outputs.deploy }}
+    steps:
+      - id: environment
+        uses: karmaniverous/ci/.github/actions/ci-environment@v1
+        with:
+          environments: |
+            { "main": "prod", "dev": "dev", "release/**": "release", "preview/*": "*" }
+
+  deploy:
+    needs: plan
+    if: needs.plan.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    environment: ${{ needs.plan.outputs.environment }}
+    concurrency:
+      group: deploy-${{ needs.plan.outputs.environment }}
+      queue: max
+    steps:
+      - uses: actions/checkout@v7
+      # Sign in to the target here, if counting its deploys needs that.
+      - uses: karmaniverous/ci/.github/actions/ci-deploy-gate@v1
+        with:
+          command: ./scripts/count-deploys.sh
+          limit: 8
+      - uses: karmaniverous/ci/.github/actions/ci-superseded@v1
+      - run: npm run deploy
+```
+
+- **`ci-environment`** maps the branch to its environment. A branch's own entry wins, then the first pattern that matches: `*` matches within one path segment, and `**` across them. A `*` in the environment's name stands for what the pattern's one wildcard matched, so `preview/blue` deploys to `blue` above. A branch that would reach another entry's environment that way, such as `preview/prod`, fails. Only a push or a manual run deploys; a pull request gets its base branch's environment, with `deploy` false, and a tag gets none.
+- **The concurrency group** makes deploys to one environment wait for each other. `queue: max` keeps every one of them, where GitHub would otherwise cancel all but the newest that waits.
+- **`ci-deploy-gate`** is for a target that takes only so many deploys at once, across all environments. It waits until your command prints a number below `limit`. After `wait-minutes`, 20 unless you say, it warns and lets the job go on. Several jobs can pass at the same moment, so leave the limit some room.
+- **`ci-superseded`** fails a re-run whose branch has a newer commit, or is gone, so that it can't put an old commit back. To roll back, revert the commit on the branch. Put it right before the deploy, after every wait.
+
 ## Actions
 
-The workflow's own actions work on Linux and Windows and can be used on their own. Each `action.yml` documents its inputs and outputs.
+The actions work on Linux and Windows and can be used on their own. Each `action.yml` documents its inputs and outputs.
 
 | Action                                                        | What it does                                                                           |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -89,6 +141,9 @@ The workflow's own actions work on Linux and Windows and can be used on their ow
 | [`ci-pack`](.github/actions/ci-pack/action.yml)               | Builds the repo and checks what it publishes. Run `ci-setup` first                     |
 | [`ci-docs`](.github/actions/ci-docs/action.yml)               | Builds the docs site, and uploads it for GitHub Pages when asked. Run `ci-setup` first |
 | [`ci-result`](.github/actions/ci-result/action.yml)           | Fails unless every planned job succeeded. Run it with `if: always()`                   |
+| [`ci-environment`](.github/actions/ci-environment/action.yml) | Maps the branch to its environment, and says whether the run may deploy                |
+| [`ci-deploy-gate`](.github/actions/ci-deploy-gate/action.yml) | Waits while the target has too many deploys in progress                                |
+| [`ci-superseded`](.github/actions/ci-superseded/action.yml)   | Fails a re-run whose branch has moved on                                               |
 
 ## Development
 

@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+
+import { countDeploys, waitForTurn } from './gate.ts';
+
+/** Run the gate on a clock of its own, with a count for each look. */
+const gate = async (counts: number[], wait = 100) => {
+  let time = 0;
+  const looks: number[] = [];
+  const opened = await waitForTurn({
+    count: () => {
+      looks.push(time);
+      return Promise.resolve(counts[looks.length - 1]);
+    },
+    limit: 2,
+    wait,
+    poll: 40,
+    log: () => undefined,
+    now: () => time,
+    sleep: (ms) => {
+      time += ms;
+      return Promise.resolve();
+    },
+  });
+  return { opened, looks };
+};
+
+describe('waitForTurn', () => {
+  it('opens at once below the limit', async () => {
+    expect(await gate([1])).toEqual({ opened: true, looks: [0] });
+  });
+
+  it('waits at the limit, and opens when a deploy ends', async () => {
+    expect(await gate([3, 2, 1])).toEqual({ opened: true, looks: [0, 40, 80] });
+  });
+
+  it('gives up after the longest wait, with a last look at its end', async () => {
+    expect(await gate([2, 2, 2, 2])).toEqual({
+      opened: false,
+      looks: [0, 40, 80, 100],
+    });
+  });
+
+  it('looks once when it may not wait', async () => {
+    expect(await gate([2], 0)).toEqual({ opened: false, looks: [0] });
+  });
+});
+
+describe('countDeploys', () => {
+  it("reads the command's number", async () => {
+    expect(await countDeploys('seq 3 | wc -l')).toBe(3);
+  });
+
+  it.each([
+    ['prints no number', 'echo none', 'must print one number, not "none"'],
+    ['prints nothing', 'true', 'must print one number'],
+    ['fails', 'echo why >&2; exit 3', 'exited 3: why'],
+    ['fails inside a pipe', 'false | echo 0', 'exited 1'],
+  ])('fails when the command %s', async (_, command, message) => {
+    await expect(countDeploys(command)).rejects.toThrow(message);
+  });
+});
