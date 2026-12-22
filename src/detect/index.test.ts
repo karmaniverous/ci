@@ -8,10 +8,14 @@ const tempRepo = useTempRepos();
 const gitRepo = useGitRepos(tempRepo);
 const detect = actionRunner('ci-detect', tempRepo);
 
-const runAction = async (files: RepoFiles) => {
+const runAction = async (
+  files: RepoFiles,
+  inputs: Record<string, string> = { 'package-commands': '["a", "b"]' },
+) => {
   const root = await gitRepo({ '.nvmrc': '24', ...files });
   const result = await detect({
     cwd: root,
+    inputs,
     payload: { pull_request: { base: { ref: 'main', sha: 'abc' } } },
     env: {
       GITHUB_EVENT_NAME: 'pull_request',
@@ -23,9 +27,15 @@ const runAction = async (files: RepoFiles) => {
 
 describe('ci-detect', () => {
   it('sets its outputs from the repo and the event', async () => {
-    const { code, sha, outputs } = await runAction({
-      'package.json': { name: 'lib', ci: { os: ['ubuntu-latest'] } },
-    });
+    const { code, sha, outputs } = await runAction(
+      { 'package.json': { name: 'lib', scripts: { docs: 'typedoc' } } },
+      {
+        'package-commands': '["a", "b"]',
+        'docs-commands': '["c"]',
+        'node-versions': '["24.1.0"]',
+        os: '["ubuntu-latest"]',
+      },
+    );
     expect(code).toBe(0);
     expect(outputs).toEqual({
       sha,
@@ -33,10 +43,11 @@ describe('ci-detect', () => {
       publishable: '["."]',
       'node-floor': '',
       'node-version': '24',
-      matrix: '{"include":[{"os":"ubuntu-latest","node":"24"}]}',
-      'extra-checks': '{"include":[]}',
-      jobs: '["scan","checks","pack"]',
-      deploy: 'none',
+      matrix:
+        '{"include":[{"os":"ubuntu-latest","node":"24.1.0","pack":true}]}',
+      'package-script': '(\na\n)\n(\nb\n)',
+      'docs-script': '(\nc\n)',
+      jobs: '["scan","checks","docs"]',
       'scan-base': 'abc',
     });
   });
@@ -54,12 +65,13 @@ describe('ci-detect', () => {
     expect(forged).toBeLessThan(lines.indexOf(`::${token}::`));
   });
 
-  it('fails with an annotation and no outputs on a bad config', async () => {
-    const { code, stdout, outputs } = await runAction({
-      'package.json': { name: 'lib', ci: { deploy: 'amplify' } },
-    });
+  it('fails with an annotation and no outputs when an input is missing', async () => {
+    const { code, stdout, outputs } = await runAction(
+      { 'package.json': { name: 'lib' } },
+      {},
+    );
     expect(code).toBe(1);
-    expect(stdout).toContain('::error::package.json ci key');
+    expect(stdout).toContain('::error::package-commands is required');
     expect(outputs).toEqual({});
   });
 });

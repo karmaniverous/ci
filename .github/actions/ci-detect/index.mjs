@@ -561,11 +561,11 @@ var require_valid = __commonJS({
   "node_modules/semver/functions/valid.js"(exports, module) {
     "use strict";
     var parse6 = require_parse();
-    var valid2 = (version2, options) => {
+    var valid3 = (version2, options) => {
       const v3 = parse6(version2, options);
       return v3 ? v3.version : null;
     };
-    module.exports = valid2;
+    module.exports = valid3;
   }
 });
 
@@ -698,8 +698,8 @@ var require_compare = __commonJS({
   "node_modules/semver/functions/compare.js"(exports, module) {
     "use strict";
     var SemVer = require_semver();
-    var compare2 = (a3, b3, loose) => new SemVer(a3, loose).compare(new SemVer(b3, loose));
-    module.exports = compare2;
+    var compare3 = (a3, b3, loose) => new SemVer(a3, loose).compare(new SemVer(b3, loose));
+    module.exports = compare3;
   }
 });
 
@@ -707,8 +707,8 @@ var require_compare = __commonJS({
 var require_rcompare = __commonJS({
   "node_modules/semver/functions/rcompare.js"(exports, module) {
     "use strict";
-    var compare2 = require_compare();
-    var rcompare = (a3, b3, loose) => compare2(b3, a3, loose);
+    var compare3 = require_compare();
+    var rcompare = (a3, b3, loose) => compare3(b3, a3, loose);
     module.exports = rcompare;
   }
 });
@@ -717,8 +717,8 @@ var require_rcompare = __commonJS({
 var require_compare_loose = __commonJS({
   "node_modules/semver/functions/compare-loose.js"(exports, module) {
     "use strict";
-    var compare2 = require_compare();
-    var compareLoose = (a3, b3) => compare2(a3, b3, true);
+    var compare3 = require_compare();
+    var compareLoose = (a3, b3) => compare3(a3, b3, true);
     module.exports = compareLoose;
   }
 });
@@ -761,8 +761,8 @@ var require_rsort = __commonJS({
 var require_gt = __commonJS({
   "node_modules/semver/functions/gt.js"(exports, module) {
     "use strict";
-    var compare2 = require_compare();
-    var gt = (a3, b3, loose) => compare2(a3, b3, loose) > 0;
+    var compare3 = require_compare();
+    var gt = (a3, b3, loose) => compare3(a3, b3, loose) > 0;
     module.exports = gt;
   }
 });
@@ -771,8 +771,8 @@ var require_gt = __commonJS({
 var require_lt = __commonJS({
   "node_modules/semver/functions/lt.js"(exports, module) {
     "use strict";
-    var compare2 = require_compare();
-    var lt3 = (a3, b3, loose) => compare2(a3, b3, loose) < 0;
+    var compare3 = require_compare();
+    var lt3 = (a3, b3, loose) => compare3(a3, b3, loose) < 0;
     module.exports = lt3;
   }
 });
@@ -781,8 +781,8 @@ var require_lt = __commonJS({
 var require_eq = __commonJS({
   "node_modules/semver/functions/eq.js"(exports, module) {
     "use strict";
-    var compare2 = require_compare();
-    var eq = (a3, b3, loose) => compare2(a3, b3, loose) === 0;
+    var compare3 = require_compare();
+    var eq = (a3, b3, loose) => compare3(a3, b3, loose) === 0;
     module.exports = eq;
   }
 });
@@ -791,8 +791,8 @@ var require_eq = __commonJS({
 var require_neq = __commonJS({
   "node_modules/semver/functions/neq.js"(exports, module) {
     "use strict";
-    var compare2 = require_compare();
-    var neq = (a3, b3, loose) => compare2(a3, b3, loose) !== 0;
+    var compare3 = require_compare();
+    var neq = (a3, b3, loose) => compare3(a3, b3, loose) !== 0;
     module.exports = neq;
   }
 });
@@ -801,8 +801,8 @@ var require_neq = __commonJS({
 var require_gte = __commonJS({
   "node_modules/semver/functions/gte.js"(exports, module) {
     "use strict";
-    var compare2 = require_compare();
-    var gte = (a3, b3, loose) => compare2(a3, b3, loose) >= 0;
+    var compare3 = require_compare();
+    var gte = (a3, b3, loose) => compare3(a3, b3, loose) >= 0;
     module.exports = gte;
   }
 });
@@ -811,8 +811,8 @@ var require_gte = __commonJS({
 var require_lte = __commonJS({
   "node_modules/semver/functions/lte.js"(exports, module) {
     "use strict";
-    var compare2 = require_compare();
-    var lte = (a3, b3, loose) => compare2(a3, b3, loose) <= 0;
+    var compare3 = require_compare();
+    var lte = (a3, b3, loose) => compare3(a3, b3, loose) <= 0;
     module.exports = lte;
   }
 });
@@ -1686,7 +1686,7 @@ var require_satisfies = __commonJS({
   "node_modules/semver/functions/satisfies.js"(exports, module) {
     "use strict";
     var Range = require_range();
-    var satisfies2 = (version2, range, options) => {
+    var satisfies3 = (version2, range, options) => {
       try {
         range = new Range(range, options);
       } catch (er3) {
@@ -1694,7 +1694,7 @@ var require_satisfies = __commonJS({
       }
       return range.test(version2);
     };
-    module.exports = satisfies2;
+    module.exports = satisfies3;
   }
 });
 
@@ -1830,14 +1830,14 @@ var require_valid2 = __commonJS({
   "node_modules/semver/ranges/valid.js"(exports, module) {
     "use strict";
     var Range = require_range();
-    var validRange3 = (range, options) => {
+    var validRange4 = (range, options) => {
       try {
         return new Range(range, options).range || "*";
       } catch (er3) {
         return null;
       }
     };
-    module.exports = validRange3;
+    module.exports = validRange4;
   }
 });
 
@@ -1849,7 +1849,7 @@ var require_outside = __commonJS({
     var Comparator = require_comparator();
     var { ANY } = Comparator;
     var Range = require_range();
-    var satisfies2 = require_satisfies();
+    var satisfies3 = require_satisfies();
     var gt = require_gt();
     var lt3 = require_lt();
     var lte = require_lte();
@@ -1876,7 +1876,7 @@ var require_outside = __commonJS({
         default:
           throw new TypeError('Must provide a hilo val of "<" or ">"');
       }
-      if (satisfies2(version2, range, options)) {
+      if (satisfies3(version2, range, options)) {
         return false;
       }
       for (let i3 = 0; i3 < range.set.length; ++i3) {
@@ -1948,15 +1948,15 @@ var require_intersects = __commonJS({
 var require_simplify = __commonJS({
   "node_modules/semver/ranges/simplify.js"(exports, module) {
     "use strict";
-    var satisfies2 = require_satisfies();
-    var compare2 = require_compare();
+    var satisfies3 = require_satisfies();
+    var compare3 = require_compare();
     module.exports = (versions, range, options) => {
       const set2 = [];
       let first = null;
       let prev = null;
-      const v3 = versions.sort((a3, b3) => compare2(a3, b3, options));
+      const v3 = versions.sort((a3, b3) => compare3(a3, b3, options));
       for (const version2 of v3) {
-        const included = satisfies2(version2, range, options);
+        const included = satisfies3(version2, range, options);
         if (included) {
           prev = version2;
           if (!first) {
@@ -2001,8 +2001,8 @@ var require_subset = __commonJS({
     var Range = require_range();
     var Comparator = require_comparator();
     var { ANY } = Comparator;
-    var satisfies2 = require_satisfies();
-    var compare2 = require_compare();
+    var satisfies3 = require_satisfies();
+    var compare3 = require_compare();
     var subset = (sub, dom, options = {}) => {
       if (sub === dom) {
         return true;
@@ -2062,7 +2062,7 @@ var require_subset = __commonJS({
       }
       let gtltComp;
       if (gt && lt3) {
-        gtltComp = compare2(gt.semver, lt3.semver, options);
+        gtltComp = compare3(gt.semver, lt3.semver, options);
         if (gtltComp > 0) {
           return null;
         } else if (gtltComp === 0 && (gt.operator !== ">=" || lt3.operator !== "<=")) {
@@ -2070,14 +2070,14 @@ var require_subset = __commonJS({
         }
       }
       for (const eq of eqSet) {
-        if (gt && !satisfies2(eq, String(gt), options)) {
+        if (gt && !satisfies3(eq, String(gt), options)) {
           return null;
         }
-        if (lt3 && !satisfies2(eq, String(lt3), options)) {
+        if (lt3 && !satisfies3(eq, String(lt3), options)) {
           return null;
         }
         for (const c3 of dom) {
-          if (!satisfies2(eq, String(c3), options)) {
+          if (!satisfies3(eq, String(c3), options)) {
             return false;
           }
         }
@@ -2142,14 +2142,14 @@ var require_subset = __commonJS({
       if (!a3) {
         return b3;
       }
-      const comp = compare2(a3.semver, b3.semver, options);
+      const comp = compare3(a3.semver, b3.semver, options);
       return comp > 0 ? a3 : comp < 0 ? b3 : b3.operator === ">" && a3.operator === ">=" ? b3 : a3;
     };
     var lowerLT = (a3, b3, options) => {
       if (!a3) {
         return b3;
       }
-      const comp = compare2(a3.semver, b3.semver, options);
+      const comp = compare3(a3.semver, b3.semver, options);
       return comp < 0 ? a3 : comp > 0 ? b3 : b3.operator === "<" && a3.operator === "<=" ? b3 : a3;
     };
     module.exports = subset;
@@ -2165,7 +2165,7 @@ var require_semver2 = __commonJS({
     var SemVer = require_semver();
     var identifiers = require_identifiers();
     var parse6 = require_parse();
-    var valid2 = require_valid();
+    var valid3 = require_valid();
     var clean = require_clean();
     var inc = require_inc();
     var diff = require_diff();
@@ -2173,7 +2173,7 @@ var require_semver2 = __commonJS({
     var minor = require_minor();
     var patch = require_patch();
     var prerelease2 = require_prerelease();
-    var compare2 = require_compare();
+    var compare3 = require_compare();
     var rcompare = require_rcompare();
     var compareLoose = require_compare_loose();
     var compareBuild = require_compare_build();
@@ -2190,12 +2190,12 @@ var require_semver2 = __commonJS({
     var truncate = require_truncate();
     var Comparator = require_comparator();
     var Range = require_range();
-    var satisfies2 = require_satisfies();
+    var satisfies3 = require_satisfies();
     var toComparators = require_to_comparators();
     var maxSatisfying = require_max_satisfying();
     var minSatisfying = require_min_satisfying();
     var minVersion2 = require_min_version();
-    var validRange3 = require_valid2();
+    var validRange4 = require_valid2();
     var outside = require_outside();
     var gtr = require_gtr();
     var ltr = require_ltr();
@@ -2204,7 +2204,7 @@ var require_semver2 = __commonJS({
     var subset = require_subset();
     module.exports = {
       parse: parse6,
-      valid: valid2,
+      valid: valid3,
       clean,
       inc,
       diff,
@@ -2212,7 +2212,7 @@ var require_semver2 = __commonJS({
       minor,
       patch,
       prerelease: prerelease2,
-      compare: compare2,
+      compare: compare3,
       rcompare,
       compareLoose,
       compareBuild,
@@ -2229,12 +2229,12 @@ var require_semver2 = __commonJS({
       truncate,
       Comparator,
       Range,
-      satisfies: satisfies2,
+      satisfies: satisfies3,
       toComparators,
       maxSatisfying,
       minSatisfying,
       minVersion: minVersion2,
-      validRange: validRange3,
+      validRange: validRange4,
       outside,
       gtr,
       ltr,
@@ -9730,11 +9730,11 @@ var refuse = () => {
 // node_modules/@actions/core/lib/oidc-utils.js
 var __awaiter = function(thisArg, _arguments, P3, generator) {
   function adopt(value) {
-    return value instanceof P3 ? value : new P3(function(resolve3) {
-      resolve3(value);
+    return value instanceof P3 ? value : new P3(function(resolve4) {
+      resolve4(value);
     });
   }
-  return new (P3 || (P3 = Promise))(function(resolve3, reject) {
+  return new (P3 || (P3 = Promise))(function(resolve4, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -9750,7 +9750,7 @@ var __awaiter = function(thisArg, _arguments, P3, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -9819,11 +9819,11 @@ import { EOL as EOL3 } from "os";
 import { constants, promises } from "fs";
 var __awaiter2 = function(thisArg, _arguments, P3, generator) {
   function adopt(value) {
-    return value instanceof P3 ? value : new P3(function(resolve3) {
-      resolve3(value);
+    return value instanceof P3 ? value : new P3(function(resolve4) {
+      resolve4(value);
     });
   }
-  return new (P3 || (P3 = Promise))(function(resolve3, reject) {
+  return new (P3 || (P3 = Promise))(function(resolve4, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -9839,7 +9839,7 @@ var __awaiter2 = function(thisArg, _arguments, P3, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -10141,11 +10141,11 @@ import * as fs2 from "fs";
 import * as path2 from "path";
 var __awaiter3 = function(thisArg, _arguments, P3, generator) {
   function adopt(value) {
-    return value instanceof P3 ? value : new P3(function(resolve3) {
-      resolve3(value);
+    return value instanceof P3 ? value : new P3(function(resolve4) {
+      resolve4(value);
     });
   }
-  return new (P3 || (P3 = Promise))(function(resolve3, reject) {
+  return new (P3 || (P3 = Promise))(function(resolve4, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -10161,7 +10161,7 @@ var __awaiter3 = function(thisArg, _arguments, P3, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -10265,11 +10265,11 @@ function isUnixExecutable(stats) {
 // node_modules/@actions/io/lib/io.js
 var __awaiter4 = function(thisArg, _arguments, P3, generator) {
   function adopt(value) {
-    return value instanceof P3 ? value : new P3(function(resolve3) {
-      resolve3(value);
+    return value instanceof P3 ? value : new P3(function(resolve4) {
+      resolve4(value);
     });
   }
-  return new (P3 || (P3 = Promise))(function(resolve3, reject) {
+  return new (P3 || (P3 = Promise))(function(resolve4, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -10285,7 +10285,7 @@ var __awaiter4 = function(thisArg, _arguments, P3, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -10359,11 +10359,11 @@ function findInPath(tool) {
 import { setTimeout as setTimeout2 } from "timers";
 var __awaiter5 = function(thisArg, _arguments, P3, generator) {
   function adopt(value) {
-    return value instanceof P3 ? value : new P3(function(resolve3) {
-      resolve3(value);
+    return value instanceof P3 ? value : new P3(function(resolve4) {
+      resolve4(value);
     });
   }
-  return new (P3 || (P3 = Promise))(function(resolve3, reject) {
+  return new (P3 || (P3 = Promise))(function(resolve4, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -10379,7 +10379,7 @@ var __awaiter5 = function(thisArg, _arguments, P3, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -10598,7 +10598,7 @@ var ToolRunner = class extends events.EventEmitter {
         this.toolPath = path4.resolve(process.cwd(), this.options.cwd || process.cwd(), this.toolPath);
       }
       this.toolPath = yield which(this.toolPath, true);
-      return new Promise((resolve3, reject) => __awaiter5(this, void 0, void 0, function* () {
+      return new Promise((resolve4, reject) => __awaiter5(this, void 0, void 0, function* () {
         this._debug(`exec tool: ${this.toolPath}`);
         this._debug("arguments:");
         for (const arg of this.args) {
@@ -10681,7 +10681,7 @@ var ToolRunner = class extends events.EventEmitter {
           if (error63) {
             reject(error63);
           } else {
-            resolve3(exitCode);
+            resolve4(exitCode);
           }
         });
         if (this.options.input) {
@@ -10804,11 +10804,11 @@ var ExecState = class _ExecState extends events.EventEmitter {
 // node_modules/@actions/exec/lib/exec.js
 var __awaiter6 = function(thisArg, _arguments, P3, generator) {
   function adopt(value) {
-    return value instanceof P3 ? value : new P3(function(resolve3) {
-      resolve3(value);
+    return value instanceof P3 ? value : new P3(function(resolve4) {
+      resolve4(value);
     });
   }
-  return new (P3 || (P3 = Promise))(function(resolve3, reject) {
+  return new (P3 || (P3 = Promise))(function(resolve4, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -10824,7 +10824,7 @@ var __awaiter6 = function(thisArg, _arguments, P3, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -10877,11 +10877,11 @@ function getExecOutput(commandLine, args, options) {
 // node_modules/@actions/core/lib/platform.js
 var __awaiter7 = function(thisArg, _arguments, P3, generator) {
   function adopt(value) {
-    return value instanceof P3 ? value : new P3(function(resolve3) {
-      resolve3(value);
+    return value instanceof P3 ? value : new P3(function(resolve4) {
+      resolve4(value);
     });
   }
-  return new (P3 || (P3 = Promise))(function(resolve3, reject) {
+  return new (P3 || (P3 = Promise))(function(resolve4, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -10897,7 +10897,7 @@ var __awaiter7 = function(thisArg, _arguments, P3, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -10956,11 +10956,11 @@ function getDetails() {
 // node_modules/@actions/core/lib/core.js
 var __awaiter8 = function(thisArg, _arguments, P3, generator) {
   function adopt(value) {
-    return value instanceof P3 ? value : new P3(function(resolve3) {
-      resolve3(value);
+    return value instanceof P3 ? value : new P3(function(resolve4) {
+      resolve4(value);
     });
   }
-  return new (P3 || (P3 = Promise))(function(resolve3, reject) {
+  return new (P3 || (P3 = Promise))(function(resolve4, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -10976,7 +10976,7 @@ var __awaiter8 = function(thisArg, _arguments, P3, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -14475,7 +14475,11 @@ function useColor() {
 var program = new Command2();
 
 // node_modules/@karmaniverous/repo-tools/dist/index.js
-import { dirname as dirname3, basename as basename3, join as join4, relative as relative3, sep as sep3, isAbsolute } from "node:path";
+import { dirname as dirname3, basename as basename3, join as join4, resolve as resolve3, relative as relative3, sep as sep3, isAbsolute } from "node:path";
+
+// node_modules/@karmaniverous/repo-tools/dist/chunks/detectRepo-CjYlwhyQ.js
+import { readFile, readdir as readdir2 } from "node:fs/promises";
+import { join as join3, relative as relative2, resolve as resolve2 } from "node:path";
 
 // node_modules/zod/v4/classic/external.js
 var external_exports = {};
@@ -19544,7 +19548,7 @@ var recursive = /* @__PURE__ */ new WeakMap();
 var NONE = 0;
 var ASSUMED = 1;
 var PROVEN = 2;
-function isRecursive(inst, stack, resolve3) {
+function isRecursive(inst, stack, resolve4) {
   const cached2 = recursive.get(inst);
   if (cached2 !== void 0)
     return cached2 ? PROVEN : NONE;
@@ -19554,7 +19558,7 @@ function isRecursive(inst, stack, resolve3) {
   let result = NONE;
   const check2 = (child2) => {
     if (result !== PROVEN && child2?._zod) {
-      const answer = isRecursive(child2, stack, resolve3);
+      const answer = isRecursive(child2, stack, resolve4);
       if (answer > result)
         result = answer;
     }
@@ -19565,7 +19569,7 @@ function isRecursive(inst, stack, resolve3) {
       const desc = Object.getOwnPropertyDescriptor(sh, key);
       if (spread && !desc.enumerable)
         continue;
-      const child2 = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve3) : NONE;
+      const child2 = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve4) : NONE;
       if (child2 > answer)
         answer = child2;
     }
@@ -19629,7 +19633,7 @@ function isRecursive(inst, stack, resolve3) {
       break;
     // `$ZodLazy` caches its inner on the def, so a resolved edge is followed exactly
     case "lazy": {
-      const inner = def._cachedInner ?? (resolve3 ? inst._zod.innerType : void 0);
+      const inner = def._cachedInner ?? (resolve4 ? inst._zod.innerType : void 0);
       merge2(inner ? isRecursive(inner, stack, false) : ASSUMED);
       break;
     }
@@ -34194,9 +34198,7 @@ function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 
-// node_modules/@karmaniverous/repo-tools/dist/chunks/detectRepo-DNx59_Kw.js
-import { readFile, readdir as readdir2 } from "node:fs/promises";
-import { join as join3, relative as relative2, resolve as resolve2 } from "node:path";
+// node_modules/@karmaniverous/repo-tools/dist/chunks/detectRepo-CjYlwhyQ.js
 import { existsSync as existsSync2 } from "node:fs";
 
 // node_modules/glob/dist/esm/index.min.js
@@ -38576,7 +38578,7 @@ var $2 = class {
 };
 R2.Minimatch = $2, R2.escape = rr2, R2.unescape = P2;
 
-// node_modules/@karmaniverous/repo-tools/dist/chunks/detectRepo-DNx59_Kw.js
+// node_modules/@karmaniverous/repo-tools/dist/chunks/detectRepo-CjYlwhyQ.js
 var serviceDir = "packages/service";
 var dependsOn = (manifest, dep) => dep in (manifest.dependencies ?? {}) || dep in (manifest.devDependencies ?? {});
 var detectKinds = ({ dir, manifest, hasViteConfig }) => {
@@ -38600,6 +38602,7 @@ var isTemplatePackage = (files) => files.some((f3) => templateMarkers.has(f3));
 var dependencyMapSchema = external_exports.record(external_exports.string(), external_exports.string());
 var packageManifestSchema = external_exports.looseObject({
   name: external_exports.string().optional(),
+  version: external_exports.string().optional(),
   private: external_exports.boolean().optional(),
   workspaces: external_exports.union([
     external_exports.array(external_exports.string()),
@@ -38706,6 +38709,12 @@ var detectRepo = async (root = ".") => {
     packages: await Promise.all(dirs2.map((d3) => detectPackage(absRoot, d3)))
   };
 };
+
+// node_modules/@karmaniverous/repo-tools/dist/chunks/githubRepo-BIgfdx-f.js
+var repositorySchema = external_exports.union([external_exports.string(), external_exports.object({ url: external_exports.string() })]).optional();
+
+// node_modules/@karmaniverous/repo-tools/dist/chunks/pluginVersion-CrJ-DREV.js
+var import_semver = __toESM(require_semver2(), 1);
 
 // node_modules/jsonc-parser/lib/esm/impl/scanner.js
 var CharacterCodes;
@@ -38881,6 +38890,9 @@ var ParseErrorCode;
   ParseErrorCode2[ParseErrorCode2["InvalidCharacter"] = 16] = "InvalidCharacter";
 })(ParseErrorCode || (ParseErrorCode = {}));
 
+// node_modules/@karmaniverous/repo-tools/dist/index.js
+var import_semver2 = __toESM(require_semver2(), 1);
+
 // node_modules/@karmaniverous/repo-tools/dist/chunks/schema-Ci7yNy3-.js
 var kindSchema = external_exports.enum(["library", "service", "app"]);
 var shapeSchema = external_exports.enum(["root", "workspaces"]);
@@ -38929,11 +38941,6 @@ var packManifestSchema = external_exports.looseObject({
   peerDependenciesMeta: external_exports.record(external_exports.string(), external_exports.looseObject({ optional: external_exports.boolean().optional() })).optional(),
   files: external_exports.array(external_exports.string()).optional()
 });
-var packConfigSchema = external_exports.looseObject({
-  ci: external_exports.looseObject({
-    pack: external_exports.strictObject({ forbidden: external_exports.array(external_exports.string()).default([]) }).optional()
-  }).optional()
-});
 var formatPackage = ({ dir, name, kinds, bin, template }) => {
   const label = name === void 0 ? dir : `${dir} (${name})`;
   const traits = [...kinds, ...bin ? ["bin"] : []];
@@ -38950,7 +38957,11 @@ var folderSchema = external_exports.enum([
   "workspaces",
   "library",
   "service",
-  "app"
+  "app",
+  "root-library",
+  "workspaces-library",
+  "package",
+  "package-library"
 ]);
 var folderOrder = folderSchema.options;
 var scriptMapSchema = external_exports.record(external_exports.string(), external_exports.string());
@@ -38961,6 +38972,8 @@ var packageTemplateSchema = external_exports.strictObject({
   scriptDefaults: scriptMapSchema.default({})
 });
 var manifestSchema = external_exports.record(external_exports.string(), external_exports.unknown());
+var packageRootToken = "packageRoot";
+var packageRootMark = `{{${packageRootToken}}}`;
 var ownershipSchema = external_exports.enum([
   "whole",
   "managed-block",
@@ -39061,7 +39074,7 @@ var runAction = async (main) => {
 
 // src/tools/run.ts
 import { spawn as spawn2 } from "node:child_process";
-var run = (command, args = [], { input: input2, encoding = "utf8", timeout, ...options } = {}) => new Promise((resolve3, reject) => {
+var run = (command, args = [], { input: input2, encoding = "utf8", timeout, ...options } = {}) => new Promise((resolve4, reject) => {
   const child2 = spawn2(command, args, {
     ...options,
     stdio: ["pipe", "pipe", "pipe"]
@@ -39091,7 +39104,7 @@ var run = (command, args = [], { input: input2, encoding = "utf8", timeout, ...o
   });
   child2.on("close", (code) => {
     clearTimeout(timer);
-    resolve3({ code, ...output2 });
+    resolve4({ code, ...output2 });
   });
 });
 var runOrThrow = async (command, args = [], options = {}) => {
@@ -39108,57 +39121,15 @@ import { existsSync as existsSync3 } from "node:fs";
 import { readFile as readFile4 } from "node:fs/promises";
 import { basename as basename4, join as join6 } from "node:path";
 
-// src/detect/config.ts
-var import_semver = __toESM(require_semver2(), 1);
-var osSchema = external_exports.enum(["ubuntu-latest", "windows-latest"]);
-var distinct = (items) => new Set(items).size === items.length;
-var osListSchema = external_exports.array(osSchema).min(1, "name at least one OS").refine(distinct, "an OS repeats");
-var commandSchema = external_exports.string().trim().min(1, "a command is empty");
-var nodeVersionSchema = external_exports.string().trim().refine(
-  (v3) => /^lts\/\S+$/.test(v3) || v3 !== "" && (0, import_semver.validRange)(v3) !== null,
-  'not a Node version (such as "24", "24.22.2" or "lts/*")'
-);
-var extraCheckSchema = external_exports.strictObject({
-  /** The job's name. */
-  name: external_exports.string().trim().min(1, "name the check"),
-  /** The runners it runs on. */
-  os: osListSchema.default(["ubuntu-latest"]),
-  /** Commands run before the repo's install. */
-  setupCommands: external_exports.array(commandSchema).default([]),
-  /** The check itself, in order, each in a shell of its own, stopping at the first failure. */
-  commands: external_exports.array(commandSchema).min(1, "give at least one command")
-});
-var reservedTargets = ["amplify", "serverless"];
-var ciConfigSchema = external_exports.strictObject({
-  /** The Node versions Checks tests, on every OS; by default the `engines.node` floor and `.nvmrc`. */
-  nodeVersions: external_exports.array(nodeVersionSchema).min(1, "name at least one Node version, or leave nodeVersions out").refine(distinct, "a Node version repeats").optional(),
-  /** The OSes Checks runs on. */
-  os: osListSchema.default(["ubuntu-latest", "windows-latest"]),
-  /** The repo's own checks. */
-  extraChecks: external_exports.array(extraCheckSchema).refine(
-    (checks) => distinct(checks.map((c3) => c3.name)),
-    "two extra checks share a name"
-  ).default([]),
-  /** The deploy target. */
-  deploy: external_exports.literal("none", {
-    error: ({ input: input2 }) => reservedTargets.includes(input2) ? `the ${String(input2)} target is reserved and not built yet; use "none"` : 'the only deploy target is "none"'
-  }).default("none"),
-  /** Settings of `repo-tools pack-check`. */
-  pack: external_exports.strictObject({
-    /** Globs no published tarball may hold, besides `*.local` files. */
-    forbidden: external_exports.array(external_exports.string()).default([])
-  }).optional()
-});
-
 // src/detect/event.ts
-var import_semver2 = __toESM(require_semver2(), 1);
+var import_semver3 = __toESM(require_semver2(), 1);
 var isReleaseTag = (ref, folders) => {
   const prefix = "refs/tags/";
   if (!ref.startsWith(prefix)) return false;
   const tag = ref.slice(prefix.length);
   const slash = tag.lastIndexOf("/");
   const version2 = tag.slice(slash + 1);
-  return (slash === -1 || folders.includes(tag.slice(0, slash))) && (0, import_semver2.valid)(version2) === version2 && (0, import_semver2.prerelease)(version2) === null;
+  return (slash === -1 || folders.includes(tag.slice(0, slash))) && (0, import_semver3.valid)(version2) === version2 && (0, import_semver3.prerelease)(version2) === null;
 };
 var planEvent = ({ name, ref, payload }, folders) => ({
   checks: name !== "schedule",
@@ -39166,27 +39137,58 @@ var planEvent = ({ name, ref, payload }, folders) => ({
   scanBase: payload.pull_request?.base.sha ?? ""
 });
 
+// src/detect/inputs.ts
+var import_semver4 = __toESM(require_semver2(), 1);
+var distinct = (items) => new Set(items).size === items.length;
+var osSchema = external_exports.enum(["ubuntu-latest", "windows-latest"]);
+var nodeVersionSchema = external_exports.string().trim().refine(
+  (v3) => /^lts\/\S+$/.test(v3) || v3 !== "" && (0, import_semver4.validRange)(v3) !== null,
+  'not a Node version (such as "24", "24.22.2" or "lts/*")'
+);
+var commandsSchema = external_exports.array(external_exports.string().trim().min(1, "a command is empty"));
+var nodeVersionsSchema = external_exports.array(nodeVersionSchema).min(1, "name at least one Node version, or leave node-versions out").refine(distinct, "a Node version repeats");
+var osListSchema = external_exports.array(osSchema).min(1, "name at least one OS").refine(distinct, "an OS repeats");
+var inputNames = [
+  "package-commands",
+  "docs-commands",
+  "node-versions",
+  "os"
+];
+var read = (schema, name, inputs) => inputs[name].trim() === "" ? void 0 : parseJsonOrThrow(schema, inputs[name], `${name} input`);
+var givenNodeVersions = (inputs) => read(nodeVersionsSchema, "node-versions", inputs);
+var testedOses = (inputs) => read(osListSchema, "os", inputs) ?? ["ubuntu-latest", "windows-latest"];
+var packageCommands = (inputs) => {
+  const commands = read(commandsSchema, "package-commands", inputs);
+  if (commands === void 0)
+    throw new Error(
+      `package-commands is required: list the commands that check this repo, such as '["npm run verify"]', or give '[]' to run none`
+    );
+  return commands;
+};
+var docsCommands = (inputs, hasDocs) => {
+  const commands = read(commandsSchema, "docs-commands", inputs);
+  if (hasDocs && commands === void 0)
+    throw new Error(
+      `docs-commands is required, because the root package.json has a docs script: list the commands that build the docs, such as '["npm run docs"]', or give '[]' to build none`
+    );
+  if (!hasDocs && commands !== void 0)
+    throw new Error(
+      "docs-commands is given, but the root package.json has no docs script: add the script, or remove the input"
+    );
+  return commands ?? [];
+};
+
 // src/detect/jobs.ts
 var plannedJobIds = [
   "scan",
   "checks",
-  "pack",
-  "extra-checks",
   "docs",
   "publish-docs"
 ];
-var planJobs = ({
-  checks,
-  publishable,
-  extraChecks,
-  docs,
-  release
-}) => {
+var planJobs = ({ checks, docs, release }) => {
   const planned = {
     scan: true,
     checks,
-    pack: checks && publishable,
-    "extra-checks": checks && extraChecks,
     docs: checks && docs,
     "publish-docs": checks && docs && release
   };
@@ -39194,19 +39196,19 @@ var planJobs = ({
 };
 
 // src/detect/nodeVersions.ts
-var import_semver3 = __toESM(require_semver2(), 1);
+var import_semver5 = __toESM(require_semver2(), 1);
 var nodeFloor = (engines) => {
   const ranges = engines.flatMap(
     ({ dir, node: node2 }) => node2 === void 0 ? [] : [{ dir, node: node2 }]
   );
   const describe3 = () => ranges.map(({ dir, node: node2 }) => `${dir} ("${node2}")`).join(", ");
-  const invalid = ranges.filter(({ node: node2 }) => (0, import_semver3.validRange)(node2) === null);
+  const invalid = ranges.filter(({ node: node2 }) => (0, import_semver5.validRange)(node2) === null);
   if (invalid.length > 0)
     throw new Error(
       `engines.node is not a valid range in ${invalid.map(({ dir, node: node2 }) => `${dir} ("${node2}")`).join(", ")}`
     );
   if (ranges.length === 0) return void 0;
-  const floor = ranges.flatMap(({ node: node2 }) => node2.split("||")).flatMap((alternative) => (0, import_semver3.minVersion)(alternative) ?? []).sort(import_semver3.compare).find((v3) => ranges.every(({ node: node2 }) => (0, import_semver3.satisfies)(v3, node2)));
+  const floor = ranges.flatMap(({ node: node2 }) => node2.split("||")).flatMap((alternative) => (0, import_semver5.minVersion)(alternative) ?? []).sort(import_semver5.compare).find((v3) => ranges.every(({ node: node2 }) => (0, import_semver5.satisfies)(v3, node2)));
   if (floor === void 0)
     throw new Error(`No Node version satisfies engines.node in ${describe3()}`);
   if (floor.version === "0.0.0")
@@ -39222,6 +39224,14 @@ var nvmrcVersion = (text) => {
     throw new Error(`.nvmrc names no Node version: "${text.trim()}"`);
   return parsed.data;
 };
+var lowestVersion = (versions, floor) => {
+  if (floor !== void 0 && versions.includes(floor)) return floor;
+  const lowest = (v3) => (0, import_semver5.validRange)(v3) === null ? void 0 : (0, import_semver5.minVersion)(v3);
+  return versions.reduce((best, v3) => {
+    const [a3, b3] = [lowest(best), lowest(v3)];
+    return b3 && (!a3 || (0, import_semver5.compare)(b3, a3) < 0) ? v3 : best;
+  });
+};
 var nodeVersions = ({
   configured,
   floor,
@@ -39231,7 +39241,7 @@ var nodeVersions = ({
   const defaults = [floor, nvmrc].filter((v3) => v3 !== void 0);
   if (defaults.length === 0)
     throw new Error(
-      "No Node version to test: set engines.node in package.json, add an .nvmrc, or set ci.nodeVersions"
+      "No Node version to test: set engines.node in package.json, add an .nvmrc, or give the node-versions input"
     );
   return [...new Set(defaults)];
 };
@@ -39288,7 +39298,7 @@ var workflowSchema = external_exports.looseObject({
   ).optional()
 });
 var callerPath = ".github/workflows/ci.yml";
-var duplicatePattern = /\bnpm (?:test|t|tst|pack|run(?:-script)? (?:test|verify))(?![\w:-])|\brepo-tools (?:verify|pack-check)\b/;
+var duplicatePattern = /\bnpm (?:test|t|tst|pack|run(?:-script)? (?:test|verify))(?![\w:-])|\brepo-tools pack-check\b/;
 var duplicateJobs = (files) => files.filter(
   ({ path: path7 }) => path7.startsWith(".github/workflows/") && path7 !== callerPath
 ).flatMap(({ path: path7, text }) => {
@@ -39307,7 +39317,7 @@ var duplicateJobs = (files) => files.filter(
     const command = (steps ?? []).map(({ run: run2 }) => duplicatePattern.exec(run2 ?? "")?.[0]).find((c3) => c3 !== void 0);
     return command === void 0 ? [] : [
       warn(
-        `job ${id2} runs "${command}", which ci already runs; remove it, or make what it adds an extra check (ci.extraChecks)`
+        `job ${id2} runs "${command}", which is ci's to run; remove the job, and add what else it does to package-commands in ${callerPath}`
       )
     ];
   });
@@ -39315,10 +39325,10 @@ var duplicateJobs = (files) => files.filter(
 
 // src/detect/detect.ts
 var manifestSchema2 = external_exports.looseObject({
-  ci: external_exports.unknown().optional(),
   engines: external_exports.looseObject({ node: external_exports.string().optional() }).optional(),
   scripts: external_exports.record(external_exports.string(), external_exports.string()).optional()
 });
+var nothingToRun = 'echo "package-commands is empty: nothing to run"';
 var readRepoManifest = async (root, dir) => {
   const path7 = join6(root, dir, "package.json");
   return parseJsonOrThrow(manifestSchema2, await readFile4(path7, "utf8"), path7);
@@ -39333,7 +39343,7 @@ var attempt = async (findings, step) => {
 };
 var detect = async ({
   root,
-  config: config2,
+  inputs,
   event
 }) => {
   const files = await readWorkflowFiles(root);
@@ -39342,10 +39352,16 @@ var detect = async ({
   const detection = await detectRepo(root);
   const packages = detection.packages.filter((p3) => !p3.template);
   const manifest = await readRepoManifest(root, ".");
-  const settings = await attempt(
+  const checkScript = await attempt(
     problems,
-    () => config2 === "" ? parseOrThrow2(ciConfigSchema, manifest.ci ?? {}, "package.json ci key") : parseJsonOrThrow(ciConfigSchema, config2, "config input")
+    () => toScript(packageCommands(inputs)) || nothingToRun
   );
+  const docsScript = await attempt(
+    problems,
+    () => toScript(docsCommands(inputs, manifest.scripts?.docs !== void 0))
+  );
+  const configured = await attempt(problems, () => givenNodeVersions(inputs));
+  const oses = await attempt(problems, () => testedOses(inputs));
   const engineDirs = [.../* @__PURE__ */ new Set([".", ...packages.map((p3) => p3.dir)])];
   const floor = await attempt(
     problems,
@@ -39362,18 +39378,22 @@ var detect = async ({
     const path7 = join6(root, ".nvmrc");
     return existsSync3(path7) ? nvmrcVersion(await readFile4(path7, "utf8")) : void 0;
   });
-  const versions = settings === void 0 || problems.length > 0 ? void 0 : await attempt(
+  const versions = problems.length > 0 ? void 0 : await attempt(
     problems,
-    () => nodeVersions({ configured: settings.nodeVersions, floor, nvmrc })
+    () => nodeVersions({ configured, floor, nvmrc })
   );
   findings.push(...problems);
-  if (settings === void 0 || versions === void 0 || hasErrors(findings))
+  if (checkScript === void 0 || docsScript === void 0 || oses === void 0 || versions === void 0 || hasErrors(findings))
     return { findings };
   const { checks, release, scanBase } = planEvent(
     event,
     packages.map((p3) => basename4(p3.dir))
   );
   const publishable = packages.filter((p3) => p3.kinds.includes("library")).map((p3) => p3.dir);
+  const packs = {
+    os: oses[0],
+    node: lowestVersion(versions, floor)
+  };
   return {
     findings,
     plan: {
@@ -39382,28 +39402,17 @@ var detect = async ({
       nodeFloor: floor ?? "",
       nodeVersion: nvmrc ?? versions[versions.length - 1],
       matrix: {
-        include: settings.os.flatMap(
-          (os7) => versions.map((node2) => ({ os: os7, node: node2 }))
-        )
-      },
-      extraChecks: {
-        include: settings.extraChecks.flatMap(
-          (check2) => check2.os.map((os7) => ({
-            name: check2.name,
+        include: oses.flatMap(
+          (os7) => versions.map((node2) => ({
             os: os7,
-            setup: toScript(check2.setupCommands),
-            run: toScript(check2.commands)
+            node: node2,
+            pack: publishable.length > 0 && os7 === packs.os && node2 === packs.node
           }))
         )
       },
-      jobs: planJobs({
-        checks,
-        publishable: publishable.length > 0,
-        extraChecks: settings.extraChecks.length > 0,
-        docs: Object.hasOwn(manifest.scripts ?? {}, "docs"),
-        release
-      }),
-      deploy: settings.deploy,
+      packageScript: checkScript,
+      docsScript,
+      jobs: planJobs({ checks, docs: docsScript !== "", release }),
       scanBase
     }
   };
@@ -39414,7 +39423,9 @@ await runAction(async () => {
   const root = getInput("working-directory") || ".";
   const { findings, plan } = await detect({
     root,
-    config: getInput("config"),
+    inputs: Object.fromEntries(
+      inputNames.map((name) => [name, getInput(name)])
+    ),
     event: await readEvent()
   });
   report(findings);
@@ -39426,9 +39437,9 @@ await runAction(async () => {
     "node-floor": plan.nodeFloor,
     "node-version": plan.nodeVersion,
     matrix: plan.matrix,
-    "extra-checks": plan.extraChecks,
+    "package-script": plan.packageScript,
+    "docs-script": plan.docsScript,
     jobs: plan.jobs,
-    deploy: plan.deploy,
     "scan-base": plan.scanBase
   };
   log(

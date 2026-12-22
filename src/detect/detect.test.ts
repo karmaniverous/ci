@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { RunEvent } from '../actions/event.ts';
 import { type RepoFiles, useTempRepos } from '../testing/tempRepo.ts';
 import { detect, type RunPlan } from './detect.ts';
+import type { RawInputs } from './inputs.ts';
 
 const tempRepo = useTempRepos();
 const push: RunEvent = { name: 'push', ref: 'refs/heads/main', payload: {} };
@@ -33,8 +34,25 @@ const workspaces: RepoFiles = {
   'packages/template/gitignore': '',
 };
 
-const run = async (files: RepoFiles, event = push, config = '') =>
-  detect({ root: await tempRepo(files), config, event });
+/** What a caller gives, for a repo with docs or without. */
+const caller = {
+  'package-commands': '["npm run verify"]',
+  'docs-commands': '',
+  'node-versions': '',
+  os: '',
+};
+const withDocs = { ...caller, 'docs-commands': '["npm run docs"]' };
+
+const run = async (
+  files: RepoFiles,
+  event = push,
+  inputs: Partial<RawInputs> = {},
+) =>
+  detect({
+    root: await tempRepo(files),
+    inputs: { ...caller, ...inputs },
+    event,
+  });
 
 const planOf = async (...args: Parameters<typeof run>): Promise<RunPlan> => {
   const { findings, plan } = await run(...args);
@@ -50,9 +68,9 @@ const errorsOf = async (...args: Parameters<typeof run>) => {
 };
 
 describe('detect', () => {
-  it('plans a single-package library', async () => {
+  it('plans a single-package library, checking the tarball once, on the lowest Node', async () => {
     expect(
-      await planOf({ 'package.json': library, '.nvmrc': '24' }),
+      await planOf({ 'package.json': library, '.nvmrc': '24' }, push, withDocs),
     ).toMatchObject({
       detection: { shape: 'root' },
       publishable: ['.'],
@@ -60,15 +78,15 @@ describe('detect', () => {
       nodeVersion: '24',
       matrix: {
         include: [
-          { os: 'ubuntu-latest', node: '22.13.0' },
-          { os: 'ubuntu-latest', node: '24' },
-          { os: 'windows-latest', node: '22.13.0' },
-          { os: 'windows-latest', node: '24' },
+          { os: 'ubuntu-latest', node: '22.13.0', pack: true },
+          { os: 'ubuntu-latest', node: '24', pack: false },
+          { os: 'windows-latest', node: '22.13.0', pack: false },
+          { os: 'windows-latest', node: '24', pack: false },
         ],
       },
-      extraChecks: { include: [] },
-      jobs: ['scan', 'checks', 'pack', 'docs'],
-      deploy: 'none',
+      packageScript: '(\nnpm run verify\n)',
+      docsScript: '(\nnpm run docs\n)',
+      jobs: ['scan', 'checks', 'docs'],
       scanBase: '',
     });
   });
@@ -79,71 +97,65 @@ describe('detect', () => {
       publishable: ['packages/core'],
       nodeFloor: '24.22.2',
       nodeVersion: '24',
-      jobs: ['scan', 'checks', 'pack'],
-    });
-  });
-
-  it("follows the repo's ci key", async () => {
-    const ci = {
-      os: ['windows-latest'],
-      nodeVersions: ['24.1.0', '24.2.0'],
-      extraChecks: [
-        {
-          name: 'plugin',
-          os: ['ubuntu-latest', 'windows-latest'],
-          setupCommands: ['npm run a'],
-          commands: ['npm run b', 'npm run c'],
-        },
-      ],
-    };
-    const check = {
-      name: 'plugin',
-      setup: '(\nnpm run a\n)',
-      run: '(\nnpm run b\n)\n(\nnpm run c\n)',
-    };
-    expect(await planOf({ 'package.json': { ...library, ci } })).toMatchObject({
-      nodeVersion: '24.2.0',
-      matrix: {
-        include: [
-          { os: 'windows-latest', node: '24.1.0' },
-          { os: 'windows-latest', node: '24.2.0' },
-        ],
-      },
-      extraChecks: {
-        include: [
-          { ...check, os: 'ubuntu-latest' },
-          { ...check, os: 'windows-latest' },
-        ],
-      },
-      jobs: ['scan', 'checks', 'pack', 'extra-checks', 'docs'],
-    });
-  });
-
-  it("uses .nvmrc's version where one is enough, and packs nothing private", async () => {
-    expect(
-      await planOf({
-        'package.json': {
-          name: 'app',
-          private: true,
-          ci: { nodeVersions: ['24.1.0', '24.2.0'] },
-        },
-        '.nvmrc': '24',
-      }),
-    ).toMatchObject({
-      publishable: [],
-      nodeFloor: '',
-      nodeVersion: '24',
+      docsScript: '',
       jobs: ['scan', 'checks'],
     });
   });
 
-  it('takes a config input instead of the ci key', async () => {
-    const plan = await planOf(
-      { 'package.json': { ...library, ci: { deploy: 'serverless' } } },
-      push,
-      '{ "nodeVersions": ["26"], "os": ["ubuntu-latest"] }',
+  it('follows the inputs', async () => {
+    expect(
+      await planOf({ 'package.json': library }, push, {
+        'package-commands': '["npm run a", "npm run b"]',
+        'docs-commands': '[]',
+        'node-versions': '["24.1.0", "24.2.0"]',
+        os: '["windows-latest"]',
+      }),
+    ).toMatchObject({
+      nodeVersion: '24.2.0',
+      matrix: {
+        include: [
+          { os: 'windows-latest', node: '24.1.0', pack: true },
+          { os: 'windows-latest', node: '24.2.0', pack: false },
+        ],
+      },
+      packageScript: '(\nnpm run a\n)\n(\nnpm run b\n)',
+      docsScript: '',
+      jobs: ['scan', 'checks'],
+    });
+  });
+
+  it("checks the tarball on the floor wherever the caller's list has it", async () => {
+    const { matrix } = await planOf({ 'package.json': library }, push, {
+      ...withDocs,
+      'node-versions': '["24", "22.13.0"]',
+      os: '["ubuntu-latest"]',
+    });
+    expect(matrix.include.map((leg) => leg.pack)).toEqual([false, true]);
+  });
+
+  it("gives Checks a script even for '[]', so that an empty one is a lost one", async () => {
+    const { packageScript } = await planOf({ 'package.json': library }, push, {
+      ...withDocs,
+      'package-commands': '[]',
+    });
+    expect(packageScript).toBe(
+      'echo "package-commands is empty: nothing to run"',
     );
-    expect(plan.matrix.include).toEqual([{ os: 'ubuntu-latest', node: '26' }]);
+  });
+
+  it("uses .nvmrc's version where one is enough, and packs nothing private", async () => {
+    expect(
+      await planOf(
+        { 'package.json': { name: 'app', private: true }, '.nvmrc': '24' },
+        push,
+        { 'node-versions': '["24.1.0", "24.2.0"]', os: '["ubuntu-latest"]' },
+      ),
+    ).toMatchObject({
+      publishable: [],
+      nodeFloor: '',
+      nodeVersion: '24',
+      matrix: { include: [{ pack: false }, { pack: false }] },
+    });
   });
 
   it.each([
@@ -165,38 +177,44 @@ describe('detect', () => {
   ] satisfies [RepoFiles, string, boolean][])(
     'publishes docs on a release tag of a repo that has them (%#)',
     async (files, tag, publishDocs) => {
-      const plan = await planOf(files, { ...push, ref: `refs/tags/${tag}` });
+      const hasDocs = JSON.stringify(files['package.json']).includes('typedoc');
+      const plan = await planOf(
+        files,
+        { ...push, ref: `refs/tags/${tag}` },
+        hasDocs ? withDocs : caller,
+      );
       expect(plan.jobs.includes('publish-docs')).toBe(publishDocs);
     },
   );
 
   it('reports every problem at once', async () => {
-    const messages = await errorsOf({
-      'package.json': {
-        name: 'lib',
-        engines: { node: 'new' },
-        ci: { deploy: 'serverless' },
+    const messages = await errorsOf(
+      {
+        'package.json': { ...library, engines: { node: 'new' } },
+        '.nvmrc': 'latest!',
+        '.github/workflows/ci.yml': 'uses: some-owner/gha-workflows/x.yml@main',
       },
-      '.nvmrc': 'latest!',
-      '.github/workflows/ci.yml': 'uses: some-owner/gha-workflows/x.yml@main',
-    });
+      push,
+      { 'package-commands': '', 'node-versions': '[]', os: 'linux' },
+    );
     expect(messages).toEqual([
       expect.stringContaining('some-owner/gha-workflows'),
-      expect.stringContaining('serverless target is reserved'),
+      expect.stringContaining('package-commands is required'),
+      expect.stringContaining('docs-commands is required'),
+      expect.stringContaining('name at least one Node version'),
+      expect.stringContaining('os input is not valid JSON'),
       expect.stringContaining('engines.node is not a valid range'),
       expect.stringContaining('.nvmrc names no Node version'),
     ]);
   });
 
-  it('makes no plan on an error, even one its settings could work around', async () => {
+  it('makes no plan on an error, even one its inputs could work around', async () => {
     expect(
-      await errorsOf({
-        'package.json': {
-          name: 'lib',
-          engines: { node: 'new' },
-          ci: { nodeVersions: ['24'] },
-        },
-      }),
+      await errorsOf(
+        { 'package.json': { name: 'lib', engines: { node: 'new' } } },
+        push,
+        { 'node-versions': '["24"]' },
+      ),
     ).toHaveLength(1);
   });
 
@@ -215,7 +233,8 @@ describe('detect', () => {
   it('makes no plan on a gha-workflows reference alone', async () => {
     expect(
       await errorsOf({
-        'package.json': library,
+        'package.json': { name: 'lib' },
+        '.nvmrc': '24',
         '.github/workflows/ci.yml': 'uses: some-owner/gha-workflows/x.yml@main',
       }),
     ).toHaveLength(1);
@@ -233,15 +252,10 @@ describe('detect', () => {
     ]);
   });
 
-  it('fails on a config input that is not JSON', async () => {
-    expect(await errorsOf({ 'package.json': library }, push, '{ nope')).toEqual(
-      [expect.stringContaining('config input is not valid JSON')],
-    );
-  });
-
   it('still plans a run with only warnings', async () => {
     const { findings, plan } = await run({
-      'package.json': library,
+      'package.json': { name: 'lib' },
+      '.nvmrc': '24',
       '.github/workflows/own.yml':
         'jobs: { t: { steps: [{ run: npm test }] } }',
     });

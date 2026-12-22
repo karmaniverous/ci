@@ -1,7 +1,7 @@
 /**
  * Checks a repo's own workflows and actions: a reference to a
- * `gha-workflows` repo is an error, and a workflow that runs what `ci`
- * already runs is a warning. Reads `.github`.
+ * `gha-workflows` repo is an error, and a workflow that runs the
+ * tests or the pack check, which are `ci`'s to run, is a warning. Reads `.github`.
  *
  * @module
  */
@@ -93,15 +93,15 @@ const workflowSchema = z.looseObject({
     .optional(),
 });
 
-/** The caller, which `repo-tools` writes; in `ci` itself, the workflow it calls. */
+/** The caller; in `ci` itself, the workflow it calls. */
 const callerPath = '.github/workflows/ci.yml';
 
-/** The commands `ci` already runs: the tests, the shared gates and the pack check. */
+/** What a caller's commands run, and the pack check. */
 const duplicatePattern =
-  /\bnpm (?:test|t|tst|pack|run(?:-script)? (?:test|verify))(?![\w:-])|\brepo-tools (?:verify|pack-check)\b/;
+  /\bnpm (?:test|t|tst|pack|run(?:-script)? (?:test|verify))(?![\w:-])|\brepo-tools pack-check\b/;
 
 /**
- * Each job of the repo's own workflows, the caller aside, that runs what `ci` already runs.
+ * Each job of the repo's own workflows, the caller aside, that runs the tests or the pack check.
  *
  * @param files - The repo's workflow and action files.
  * @returns A warning per job, and one per workflow that can't be read.
@@ -132,7 +132,7 @@ export const duplicateJobs = (files: readonly YamlFile[]): Finding[] =>
           ? []
           : [
               warn(
-                `job ${id} runs "${command}", which ci already runs; remove it, or make what it adds an extra check (ci.extraChecks)`,
+                `job ${id} runs "${command}", which is ci's to run; remove the job, and add what else it does to package-commands in ${callerPath}`,
               ),
             ];
       });

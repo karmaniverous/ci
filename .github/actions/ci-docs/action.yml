@@ -2,12 +2,15 @@ name: ci-docs
 description: Builds the repo's docs site and, when asked, uploads it for GitHub Pages. Run ci-setup first.
 
 inputs:
+  script:
+    description: A Bash script that builds the site, run with bash -e.
+    required: true
   artifact:
     description: The name of an artifact to upload the site as, for actions/deploy-pages to publish. Empty uploads none.
     required: false
     default: ''
   path:
-    description: The folder the docs script writes, relative to the repo root.
+    description: The folder the script writes the site into, relative to the repo root.
     required: false
     default: docs
   working-directory:
@@ -18,17 +21,23 @@ inputs:
 runs:
   using: composite
   steps:
+    - id: start
+      shell: bash
+      run: echo "marker=$(mktemp)" >> "$GITHUB_OUTPUT"
     - name: Build the docs
       shell: bash
       working-directory: ${{ inputs.working-directory }}
+      run: ${{ inputs.script }}
+    - name: Check the site
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
       env:
+        MARKER: ${{ steps.start.outputs.marker }}
         SITE: ${{ inputs.path }}
       run: |
-        started=$(mktemp)
-        npm run docs
         # Newer than the start: a site left from before doesn't count.
-        if [ ! "$SITE/index.html" -nt "$started" ]; then
-          echo "::error::npm run docs wrote no new $SITE/index.html"
+        if [ ! "$SITE/index.html" -nt "$MARKER" ]; then
+          echo "::error::the docs commands wrote no new $SITE/index.html"
           exit 1
         fi
     - if: inputs.artifact != ''

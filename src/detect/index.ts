@@ -13,12 +13,15 @@ import { report } from '../actions/report.ts';
 import { runAction } from '../actions/runAction.ts';
 import { runOrThrow } from '../tools/run.ts';
 import { detect } from './detect.ts';
+import { inputNames, type RawInputs } from './inputs.ts';
 
 await runAction(async () => {
   const root = core.getInput('working-directory') || '.';
   const { findings, plan } = await detect({
     root,
-    config: core.getInput('config'),
+    inputs: Object.fromEntries(
+      inputNames.map((name) => [name, core.getInput(name)]),
+    ) as RawInputs,
     event: await readEvent(),
   });
   report(findings);
@@ -31,9 +34,9 @@ await runAction(async () => {
     'node-floor': plan.nodeFloor,
     'node-version': plan.nodeVersion,
     matrix: plan.matrix,
-    'extra-checks': plan.extraChecks,
+    'package-script': plan.packageScript,
+    'docs-script': plan.docsScript,
     jobs: plan.jobs,
-    deploy: plan.deploy,
     'scan-base': plan.scanBase,
   };
   log(

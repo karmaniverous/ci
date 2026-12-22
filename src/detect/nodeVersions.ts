@@ -6,7 +6,7 @@
  */
 import { compare, minVersion, satisfies, validRange } from 'semver';
 
-import { nodeVersionSchema } from './config.ts';
+import { nodeVersionSchema } from './inputs.ts';
 
 /** What one package says about Node. */
 export interface PackageEngine {
@@ -71,9 +71,29 @@ export const nvmrcVersion = (text: string): string => {
   return parsed.data;
 };
 
+/**
+ * Of the versions tested, the one closest to the lowest Node a user may have.
+ *
+ * @param versions - The versions Checks tests.
+ * @param floor - The Node floor, when a package has `engines.node`.
+ * @returns The floor itself when it is tested, or else the lowest version; a name such as `lts/*` counts as the highest.
+ */
+export const lowestVersion = (
+  versions: readonly string[],
+  floor: string | undefined,
+): string => {
+  if (floor !== undefined && versions.includes(floor)) return floor;
+  const lowest = (v: string) =>
+    validRange(v) === null ? undefined : minVersion(v);
+  return versions.reduce((best, v) => {
+    const [a, b] = [lowest(best), lowest(v)];
+    return b && (!a || compare(b, a) < 0) ? v : best;
+  });
+};
+
 /** Where the Node versions come from. */
 export interface NodeVersionSources {
-  /** `ci.nodeVersions`, when the repo sets it. */
+  /** The `node-versions` input, when the caller gives it. */
   configured: readonly string[] | undefined;
   /** The Node floor, when a package has `engines.node`. */
   floor: string | undefined;
@@ -82,8 +102,8 @@ export interface NodeVersionSources {
 }
 
 /**
- * The Node versions Checks tests: `ci.nodeVersions`, or else the floor and
- * the `.nvmrc` version (one entry when they are equal).
+ * The Node versions Checks tests: the `node-versions` input, or else the
+ * floor and the `.nvmrc` version (one entry when they are equal).
  *
  * @param sources - What the repo states.
  * @returns The versions, in order.
@@ -98,7 +118,7 @@ export const nodeVersions = ({
   const defaults = [floor, nvmrc].filter((v) => v !== undefined);
   if (defaults.length === 0)
     throw new Error(
-      'No Node version to test: set engines.node in package.json, add an .nvmrc, or set ci.nodeVersions',
+      'No Node version to test: set engines.node in package.json, add an .nvmrc, or give the node-versions input',
     );
   return [...new Set(defaults)];
 };
