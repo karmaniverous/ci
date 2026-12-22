@@ -19,10 +19,12 @@ import { run } from '../tools/run.ts';
 import { type AuditReport, auditReportSchema } from './report.ts';
 
 const command = 'npm audit --package-lock-only --omit=dev --json';
-const lockfile = 'package-lock.json';
+/** The lockfiles npm reads, the one it prefers first. */
+const lockfiles = ['npm-shrinkwrap.json', 'package-lock.json'];
 
 const lockSchema = z.looseObject({
-  packages: z.record(z.string(), z.unknown()),
+  // A lockfile from before npm 7 has none, and no workspaces.
+  packages: z.record(z.string(), z.unknown()).default({}),
 });
 
 /** Options for {@link auditLockfile}. */
@@ -44,7 +46,7 @@ const npmAudit = async (cwd: string): Promise<string> => {
 };
 
 /** Copy the lockfile, and the manifest of the root and of every workspace package it lists. */
-const copyManifests = async (root: string, into: string) => {
+const copyManifests = async (root: string, lockfile: string, into: string) => {
   const path = join(root, lockfile);
   const { packages } = parseJsonOrThrow(
     lockSchema,
@@ -75,13 +77,14 @@ export const auditLockfile = async ({
   retries,
   audit = npmAudit,
 }: AuditOptions): Promise<AuditReport> => {
-  if (!existsSync(join(root, lockfile)))
-    throw new Error(`No ${lockfile} to audit; commit the lockfile`);
+  const lockfile = lockfiles.find((file) => existsSync(join(root, file)));
+  if (lockfile === undefined)
+    throw new Error('No package-lock.json to audit; commit the lockfile');
   const scratch = await mkdtemp(
     join(process.env.RUNNER_TEMP ?? tmpdir(), 'ci-npm-audit-'),
   );
   try {
-    await copyManifests(root, scratch);
+    await copyManifests(root, lockfile, scratch);
     return await retry(
       async () =>
         parseJsonOrThrow(

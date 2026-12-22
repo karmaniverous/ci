@@ -42,6 +42,27 @@ describe('auditLockfile', () => {
     );
   });
 
+  it('audits the lockfile npm prefers', async () => {
+    const root = await tempRepo({
+      'npm-shrinkwrap.json': lock,
+      'package-lock.json': lock,
+    });
+    await auditLockfile({
+      root,
+      audit: async (cwd) => {
+        expect(await readdir(cwd)).toEqual(['npm-shrinkwrap.json']);
+        return report();
+      },
+    });
+  });
+
+  it('audits a lockfile from before npm 7', async () => {
+    const root = await tempRepo({
+      'package-lock.json': { lockfileVersion: 1, dependencies: {} },
+    });
+    expect(await auditLockfile({ root, audit: report })).toEqual(clean);
+  });
+
   it('audits a copy of the lockfile and manifests, and nothing else', async () => {
     const parent = await tempRepo({
       'ci-test-outside/package.json': {},

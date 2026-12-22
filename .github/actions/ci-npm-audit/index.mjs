@@ -21319,18 +21319,20 @@ var retry = async (step, { delays = [2e3, 1e4], log: log2 } = {}) => {
 
 // src/tools/run.ts
 import { spawn as spawn2 } from "node:child_process";
-var run = (command2, args = [], options = {}) => new Promise((resolve2, reject) => {
+var run = (command2, args = [], { input: input2, encoding = "utf8", ...options } = {}) => new Promise((resolve2, reject) => {
   const child2 = spawn2(command2, args, {
     ...options,
-    stdio: ["ignore", "pipe", "pipe"]
+    stdio: ["pipe", "pipe", "pipe"]
   });
   const output2 = { stdout: "", stderr: "" };
   for (const stream of ["stdout", "stderr"]) {
-    child2[stream].setEncoding("utf8");
+    child2[stream].setEncoding(encoding);
     child2[stream].on("data", (chunk) => {
       output2[stream] += chunk;
     });
   }
+  child2.stdin.on("error", () => void 0);
+  child2.stdin.end(input2, encoding);
   child2.on("error", (error63) => {
     reject(new Error(`Cannot run ${command2}`, { cause: error63 }));
   });
@@ -21403,9 +21405,10 @@ var judgeAudit = ({
 
 // src/npmAudit/audit.ts
 var command = "npm audit --package-lock-only --omit=dev --json";
-var lockfile = "package-lock.json";
+var lockfiles = ["npm-shrinkwrap.json", "package-lock.json"];
 var lockSchema = external_exports.looseObject({
-  packages: external_exports.record(external_exports.string(), external_exports.unknown())
+  // A lockfile from before npm 7 has none, and no workspaces.
+  packages: external_exports.record(external_exports.string(), external_exports.unknown()).default({})
 });
 var npmAudit = async (cwd) => {
   const { stdout, stderr } = await run(command, [], { cwd, shell: true });
@@ -21413,7 +21416,7 @@ var npmAudit = async (cwd) => {
     throw new Error(`npm audit printed nothing: ${stderr.trim()}`);
   return stdout;
 };
-var copyManifests = async (root, into) => {
+var copyManifests = async (root, lockfile, into) => {
   const path6 = join3(root, lockfile);
   const { packages } = parseJsonOrThrow(
     lockSchema,
@@ -21435,13 +21438,14 @@ var auditLockfile = async ({
   retries,
   audit = npmAudit
 }) => {
-  if (!existsSync2(join3(root, lockfile)))
-    throw new Error(`No ${lockfile} to audit; commit the lockfile`);
+  const lockfile = lockfiles.find((file2) => existsSync2(join3(root, file2)));
+  if (lockfile === void 0)
+    throw new Error("No package-lock.json to audit; commit the lockfile");
   const scratch = await mkdtemp(
     join3(process.env.RUNNER_TEMP ?? tmpdir(), "ci-npm-audit-")
   );
   try {
-    await copyManifests(root, scratch);
+    await copyManifests(root, lockfile, scratch);
     return await retry(
       async () => parseJsonOrThrow(
         auditReportSchema,
