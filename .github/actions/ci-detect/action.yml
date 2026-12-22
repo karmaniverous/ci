@@ -1,0 +1,40 @@
+name: ci-detect
+description: Works out a run from the repo's package.json files, .nvmrc, .github and the event, with no install.
+
+inputs:
+  config:
+    description: The config as JSON (the shape of the ci key). By default, the root package.json's ci key.
+    required: false
+    default: ''
+  working-directory:
+    description: The repo root, relative to the workspace.
+    required: false
+    default: .
+
+outputs:
+  sha:
+    description: The checked-out commit, which every later job checks out.
+  shape:
+    description: root or workspaces.
+  publishable:
+    description: The directories of the published packages, as a JSON array.
+  node-floor:
+    description: The lowest Node version every package's engines.node accepts; empty when none states one.
+  matrix:
+    description: Checks' job matrix as JSON, one entry (os, node) per job.
+  extra-checks:
+    description: The extra checks' job matrix as JSON, one entry (name, os, setupCommands, commands) per job.
+  checks:
+    description: false on the weekly schedule, when only Scan runs; otherwise true.
+  docs:
+    description: true when the root package.json has a docs script.
+  publish-docs:
+    description: true when this run also publishes the docs, on a regular release tag.
+  deploy:
+    description: The deploy target.
+  scan-base:
+    description: The commit Scan starts after, on a pull request; empty for the full history.
+
+runs:
+  using: node24
+  main: index.mjs

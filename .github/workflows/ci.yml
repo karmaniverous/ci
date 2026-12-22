@@ -1,0 +1,57 @@
+name: ci
+
+# The one workflow every repo calls. Each job after Detect checks out Detect's
+# sha, so a run covers one commit, and declares its own least privilege.
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  detect:
+    name: Detect
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.detect.outputs.sha }}
+      scan-base: ${{ steps.detect.outputs.scan-base }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # What Detect reads: manifests, the files that tell a package's
+          # kind or that it is a template package, .nvmrc and .github.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            package.json
+            vite.config.*
+            gitignore
+            npmrc
+            nvmrc
+            /.nvmrc
+            /.github/
+      - id: detect
+        uses: $/.github/actions/ci-detect
+
+  scan:
+    name: Scan
+    needs: detect
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.detect.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Secret scan
+        uses: $/.github/actions/ci-secret-scan
+        with:
+          base: ${{ needs.detect.outputs.scan-base }}
+      - name: npm audit
+        # Report both scans, whatever the first one finds.
+        if: ${{ !cancelled() }}
+        uses: $/.github/actions/ci-npm-audit

@@ -1,0 +1,9 @@
+{
+  "extends": ["@karmaniverous/repo-tools/tsconfig/base.json"],
+  "compilerOptions": {
+    "rewriteRelativeImportExtensions": true,
+    "tsBuildInfoFile": "./.tsbuildinfo"
+  },
+  "exclude": ["coverage", "dist", "docs", "node_modules"],
+  "include": ["**/*"]
+}
