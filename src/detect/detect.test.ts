@@ -119,6 +119,24 @@ describe('detect', () => {
     });
   });
 
+  it("uses .nvmrc's version where one is enough, and packs nothing private", async () => {
+    expect(
+      await planOf({
+        'package.json': {
+          name: 'app',
+          private: true,
+          ci: { nodeVersions: ['24.1.0', '24.2.0'] },
+        },
+        '.nvmrc': '24',
+      }),
+    ).toMatchObject({
+      publishable: [],
+      nodeFloor: '',
+      nodeVersion: '24',
+      jobs: ['scan', 'checks'],
+    });
+  });
+
   it('takes a config input instead of the ci key', async () => {
     const plan = await planOf(
       { 'package.json': { ...library, ci: { deploy: 'serverless' } } },
