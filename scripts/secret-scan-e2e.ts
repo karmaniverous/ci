@@ -13,8 +13,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { scanSecrets } from '../src/secretScan/scan.ts';
+import { git as gitIn } from '../src/testing/gitRepo.ts';
 import { trufflehog } from '../src/tools/pins.ts';
-import { run, runOrThrow } from '../src/tools/run.ts';
+import { run } from '../src/tools/run.ts';
 import { toolPath } from './tool.ts';
 
 const bundle = resolve('.github/actions/ci-secret-scan/index.mjs');
@@ -46,14 +47,11 @@ const { server, url } = await startProvider();
 try {
   const root = join(scratch, 'repo');
   await mkdir(root);
-  const git = (...args: string[]) => runOrThrow('git', args, { cwd: root });
+  const git = (...args: string[]) => gitIn(root, ...args);
   const commit = async (file: string, text: string) => {
     await writeFile(join(root, file), text);
     await git('add', '.');
-    await git(
-      ...['-c', 'user.name=ci', '-c', 'user.email=ci@example.invalid'],
-      ...['-c', 'core.hooksPath=', 'commit', '-m', file],
-    );
+    await git('commit', '-m', file);
     return git('rev-parse', 'HEAD');
   };
   await git('init');
