@@ -5,5 +5,5 @@
     "tsBuildInfoFile": "./.tsbuildinfo"
   },
   "exclude": ["coverage", "dist", "docs", "node_modules"],
-  "include": ["**/*"]
+  "include": ["**/*", ".release-it.ts"]
 }
