@@ -130,7 +130,7 @@ jobs:
 - **The concurrency group** makes deploys to one environment wait for each other. `queue: max` keeps up to 100 of them, where GitHub would otherwise cancel all but the newest that waits.
 - **`ci-deploy-gate`** is for a target that takes only so many deploys at once, across all environments. It waits until your command prints a number below `limit`. After `wait-minutes`, 20 unless you say, it warns and lets the job go on. A count that takes over a minute has failed, and the step fails after three failures in a row. Several jobs can pass at the same moment, so leave the limit some room.
 - **`ci-superseded`** fails a re-run whose branch has a newer commit, or is gone, so that it doesn't put an old commit back. To roll back, revert the commit on the branch. Put it right before the deploy, after every wait. It leaves two cases to you:
-  - Two pushes close together can reach the concurrency group in either order, and a first attempt isn't checked. Pass `attempt: 2` to check every attempt; the older push's deploy then fails if it comes last.
+  - Two pushes close together can reach the concurrency group in either order, and a first attempt isn't checked. Pass `attempt: 2` to check every attempt; a deploy then fails whenever its branch already has a newer commit.
   - It compares a commit with its own branch only. Where several branches share an environment, as `release/**` does above, re-running an older release's deploy puts that release back.
 
 ## Actions
