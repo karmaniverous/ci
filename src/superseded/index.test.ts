@@ -45,14 +45,17 @@ describe('ci-superseded', () => {
     ]);
   });
 
-  it('fails a re-run whose branch moved on, naming the newer commit', async () => {
-    const { url } = await startApi(200, { object: { sha: 'def' } });
-    const { code, stdout } = await rerun(url);
-    expect(stdout).toContain(
-      '::error::release/a#b has moved on from abc to def',
-    );
-    expect(code).toBe(1);
-  });
+  it.each(['2', '3'])(
+    'fails attempt %s when the branch moved on, naming the newer commit',
+    async (attempt) => {
+      const { url } = await startApi(200, { object: { sha: 'def' } });
+      const { code, stdout } = await rerun(url, attempt);
+      expect(stdout).toContain(
+        '::error::release/a#b has moved on from abc to def',
+      );
+      expect(code).toBe(1);
+    },
+  );
 
   it('fails a re-run whose branch is gone', async () => {
     const { url } = await startApi(404, {});
