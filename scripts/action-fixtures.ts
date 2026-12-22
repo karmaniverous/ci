@@ -18,8 +18,7 @@ const target = resolve(process.argv[2]);
 const { devDependencies, dependencies } = JSON.parse(
   await readFile(join(root, 'package.json'), 'utf8'),
 ) as Record<'dependencies' | 'devDependencies', Record<string, string>>;
-const ownVersion = (name: string) => [name, devDependencies[name]] as const;
-const tarball = dependencies['@karmaniverous/repo-tools'].replace('file:', '');
+const own: Record<string, string> = { ...dependencies, ...devDependencies };
 
 /** Record whether npm has a token for GitHub Packages and whether one is left elsewhere. */
 const record = `
@@ -41,10 +40,11 @@ const library = (types: string) => ({
   files: ['dist'],
   exports: { '.': { types, default: './dist/index.js' } },
   scripts: { build: 'tsc', docs: 'typedoc', postinstall: 'node record.cjs' },
-  devDependencies: Object.fromEntries([
-    ['@karmaniverous/repo-tools', `file:${join(root, tarball)}`],
-    ...['@types/node', 'typedoc', 'typescript'].map(ownVersion),
-  ]),
+  devDependencies: Object.fromEntries(
+    ['@karmaniverous/repo-tools', '@types/node', 'typedoc', 'typescript'].map(
+      (name) => [name, own[name]],
+    ),
+  ),
 });
 
 const source = {

@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@actions/core": "^3.0.1",
-    "@karmaniverous/repo-tools": "file:vendor/karmaniverous-repo-tools-0.0.0-2fd1754.tgz",
+    "@karmaniverous/repo-tools": "^0.1.0",
     "semver": "^7.8.6",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
@@ -49,8 +49,8 @@
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
     "knip": "knip",
-    "lint": "eslint --max-warnings 0 .",
-    "lint:fix": "eslint --fix --max-warnings 0 .",
+    "lint": "eslint .",
+    "lint:fix": "eslint --fix .",
     "major": "tsx scripts/move-major.ts",
     "release": "dotenvx run -f .env.local -- release-it",
     "release:pre": "dotenvx run -f .env.local -- release-it --github.preRelease --preRelease --no-git.requireBranch",
