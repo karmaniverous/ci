@@ -28,6 +28,13 @@ describe('nodeFloor', () => {
     );
   });
 
+  it.each(['*', '', '<25'])('refuses "%s", with no lowest version', (range) => {
+    expect(() => nodeFloor(engines(range))).toThrow(
+      'engines.node sets no lowest version',
+    );
+    expect(nodeFloor(engines(range, '>=24'))).toBe('24.0.0');
+  });
+
   it('fails when no version suits every package', () => {
     expect(() => nodeFloor(engines('^22', '>=24'))).toThrow(
       'No Node version satisfies engines.node in packages/0 ("^22"), packages/1 (">=24")',

@@ -3975,7 +3975,7 @@ var require_merge = __commonJS({
 var require_addPairToJSMap = __commonJS({
   "node_modules/yaml/dist/nodes/addPairToJSMap.js"(exports) {
     "use strict";
-    var log = require_log();
+    var log2 = require_log();
     var merge2 = require_merge();
     var stringify = require_stringify();
     var identity = require_identity();
@@ -4024,7 +4024,7 @@ var require_addPairToJSMap = __commonJS({
           let jsonStr = JSON.stringify(strKey);
           if (jsonStr.length > 40)
             jsonStr = jsonStr.substring(0, 36) + '..."';
-          log.warn(ctx.doc.options.logLevel, `Keys with collection values will be stringified due to JS Object restrictions: ${jsonStr}. Set mapAsMap: true to use object keys.`);
+          log2.warn(ctx.doc.options.logLevel, `Keys with collection values will be stringified due to JS Object restrictions: ${jsonStr}. Set mapAsMap: true to use object keys.`);
           ctx.mapKeyWarned = true;
         }
         return strKey;
@@ -9441,7 +9441,7 @@ var require_public_api = __commonJS({
     var composer = require_composer();
     var Document = require_Document();
     var errors = require_errors();
-    var log = require_log();
+    var log2 = require_log();
     var identity = require_identity();
     var lineCounter = require_line_counter();
     var parser = require_parser();
@@ -9493,7 +9493,7 @@ var require_public_api = __commonJS({
       const doc = parseDocument(src, options);
       if (!doc)
         return null;
-      doc.warnings.forEach((warning2) => log.warn(doc.options.logLevel, warning2));
+      doc.warnings.forEach((warning2) => log2.warn(doc.options.logLevel, warning2));
       if (doc.errors.length > 0) {
         if (doc.options.logLevel !== "silent")
           throw doc.errors[0];
@@ -38983,6 +38983,16 @@ var extensionSchema = external_exports.object({
   tokens: external_exports.record(external_exports.string().regex(tokenNamePattern), external_exports.string()).default({})
 });
 
+// src/actions/log.ts
+import { randomUUID as randomUUID2 } from "node:crypto";
+import { EOL as EOL6 } from "node:os";
+var log = (text) => {
+  const token = randomUUID2();
+  process.stdout.write(
+    [`::stop-commands::${token}`, text, `::${token}::`, ""].join(EOL6)
+  );
+};
+
 // src/actions/parseOrThrow.ts
 var parseOrThrow2 = (schema, value, where) => {
   const parsed = schema.safeParse(value);
@@ -39138,6 +39148,10 @@ var nodeFloor = (engines) => {
   const floor = ranges.flatMap(({ node: node2 }) => node2.split("||")).flatMap((alternative) => (0, import_semver3.minVersion)(alternative) ?? []).sort(import_semver3.compare).find((v3) => ranges.every(({ node: node2 }) => (0, import_semver3.satisfies)(v3, node2)));
   if (floor === void 0)
     throw new Error(`No Node version satisfies engines.node in ${describe3()}`);
+  if (floor.version === "0.0.0")
+    throw new Error(
+      `engines.node sets no lowest version in ${describe3()}; give one, such as ">=24"`
+    );
   return floor.version;
 };
 var nvmrcVersion = (text) => {
@@ -39255,16 +39269,17 @@ var detect = async ({
 }) => {
   const files = await readWorkflowFiles(root);
   const findings = [...legacyReferences(files), ...duplicateJobs(files)];
+  const problems = [];
   const detection = await detectRepo(root);
   const packages = detection.packages.filter((p3) => !p3.template);
   const manifest = await readRepoManifest(root, ".");
   const settings = await attempt(
-    findings,
+    problems,
     () => config2 === "" ? parseOrThrow2(ciConfigSchema, manifest.ci ?? {}, "package.json ci key") : parseJsonOrThrow(ciConfigSchema, config2, "config input")
   );
   const engineDirs = [.../* @__PURE__ */ new Set([".", ...packages.map((p3) => p3.dir)])];
   const floor = await attempt(
-    findings,
+    problems,
     async () => nodeFloor(
       await Promise.all(
         engineDirs.map(async (dir) => ({
@@ -39274,16 +39289,17 @@ var detect = async ({
       )
     )
   );
-  const nvmrc = await attempt(findings, async () => {
+  const nvmrc = await attempt(problems, async () => {
     const path7 = join6(root, ".nvmrc");
     return existsSync3(path7) ? nvmrcVersion(await readFile3(path7, "utf8")) : void 0;
   });
-  if (settings === void 0 || hasErrors(findings)) return { findings };
-  const versions = await attempt(
-    findings,
+  const versions = settings === void 0 || problems.length > 0 ? void 0 : await attempt(
+    problems,
     () => nodeVersions({ configured: settings.nodeVersions, floor, nvmrc })
   );
-  if (versions === void 0) return { findings };
+  findings.push(...problems);
+  if (settings === void 0 || versions === void 0 || hasErrors(findings))
+    return { findings };
   const { checks, release, scanBase } = planEvent(
     event,
     packages.map((p3) => basename4(p3.dir))
@@ -39351,11 +39367,14 @@ await runAction(async () => {
     deploy: plan.deploy,
     "scan-base": plan.scanBase
   };
-  info(formatDetection(plan.detection));
-  for (const [name, value] of Object.entries(outputs)) {
-    info(
-      `${name}: ${typeof value === "string" ? value : JSON.stringify(value)}`
-    );
+  log(
+    [
+      formatDetection(plan.detection),
+      ...Object.entries(outputs).map(
+        ([name, value]) => `${name}: ${typeof value === "string" ? value : JSON.stringify(value)}`
+      )
+    ].join("\n")
+  );
+  for (const [name, value] of Object.entries(outputs))
     setOutput(name, value);
-  }
 });

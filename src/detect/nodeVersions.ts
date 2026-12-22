@@ -21,7 +21,7 @@ export interface PackageEngine {
  *
  * @param engines - What each package says.
  * @returns The version, or `undefined` when no package has an `engines.node`.
- * @throws Error naming the packages when a range is invalid or no version suits them all.
+ * @throws Error naming the packages when a range is invalid, no version suits them all, or none sets a lowest version.
  */
 export const nodeFloor = (
   engines: readonly PackageEngine[],
@@ -46,6 +46,10 @@ export const nodeFloor = (
     .find((v) => ranges.every(({ node }) => satisfies(v, node)));
   if (floor === undefined)
     throw new Error(`No Node version satisfies engines.node in ${describe()}`);
+  if (floor.version === '0.0.0')
+    throw new Error(
+      `engines.node sets no lowest version in ${describe()}; give one, such as ">=24"`,
+    );
   return floor.version;
 };
 

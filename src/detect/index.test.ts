@@ -3,27 +3,17 @@ import { join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { git, useGitRepos } from '../testing/gitRepo.ts';
 import { type RepoFiles, useTempRepos } from '../testing/tempRepo.ts';
-import { run, runOrThrow } from '../tools/run.ts';
+import { run } from '../tools/run.ts';
 
 const tempRepo = useTempRepos();
+const gitRepo = useGitRepos(tempRepo);
 const bundle = resolve('.github/actions/ci-detect/index.mjs');
 
 /** Run the committed bundle as the runner does: inputs, event and outputs in the environment. */
 const runAction = async (files: RepoFiles) => {
-  const root = await tempRepo({ '.nvmrc': '24', ...files });
-  const git = (...args: string[]) =>
-    runOrThrow(
-      'git',
-      [
-        ...['-c', 'user.name=ci', '-c', 'user.email=ci@example.invalid'],
-        ...['-c', 'core.hooksPath=', ...args],
-      ],
-      { cwd: root },
-    );
-  await git('init');
-  await git('add', '.');
-  await git('commit', '-m', 'one');
+  const root = await gitRepo({ '.nvmrc': '24', ...files });
   const runner = await tempRepo({
     'event.json': { pull_request: { base: { sha: 'abc' } } },
     output: '',
@@ -42,7 +32,7 @@ const runAction = async (files: RepoFiles) => {
   });
   return {
     ...result,
-    sha: await git('rev-parse', 'HEAD'),
+    sha: await git(root, 'rev-parse', 'HEAD'),
     output: await readFile(join(runner, 'output'), 'utf8'),
   };
 };
@@ -71,6 +61,19 @@ describe('ci-detect', () => {
       deploy: 'none',
       'scan-base': 'abc',
     });
+  });
+
+  it('switches workflow commands off around what the repo wrote', async () => {
+    const { stdout } = await runAction({
+      'package.json': { name: 'lib\n::error::forged' },
+    });
+    const lines = stdout.split(/\r?\n/);
+    const stop = lines.findIndex((l) => l.startsWith('::stop-commands::'));
+    const token = lines[stop].replace('::stop-commands::', '');
+    const forged = lines.findIndex((l) => l.startsWith('::error::forged'));
+    expect(token).toMatch(/^[0-9a-f-]{36}$/);
+    expect(stop).toBeLessThan(forged);
+    expect(forged).toBeLessThan(lines.indexOf(`::${token}::`));
   });
 
   it('fails with an annotation and no outputs on a bad config', async () => {

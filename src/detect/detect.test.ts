@@ -186,8 +186,23 @@ describe('detect', () => {
     expect(plan.nodeFloor).toBe('24.5.0');
   });
 
+  it('makes no plan on a gha-workflows reference alone', async () => {
+    expect(
+      await errorsOf({
+        'package.json': library,
+        '.github/workflows/ci.yml': 'uses: some-owner/gha-workflows/x.yml@main',
+      }),
+    ).toHaveLength(1);
+  });
+
   it('fails when the repo states no Node version', async () => {
-    expect(await errorsOf({ 'package.json': { name: 'lib' } })).toEqual([
+    expect(
+      await errorsOf({
+        'package.json': { name: 'lib' },
+        '.github/workflows/ci.yml': 'uses: some-owner/gha-workflows/x.yml@main',
+      }),
+    ).toEqual([
+      expect.stringContaining('some-owner/gha-workflows'),
       expect.stringContaining('No Node version to test'),
     ]);
   });

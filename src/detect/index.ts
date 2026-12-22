@@ -9,6 +9,7 @@ import { readFile } from 'node:fs/promises';
 import * as core from '@actions/core';
 import { formatDetection } from '@karmaniverous/repo-tools';
 
+import { log } from '../actions/log.ts';
 import { parseJsonOrThrow } from '../actions/parseOrThrow.ts';
 import { report } from '../actions/report.ts';
 import { runAction } from '../actions/runAction.ts';
@@ -53,11 +54,15 @@ await runAction(async () => {
     deploy: plan.deploy,
     'scan-base': plan.scanBase,
   };
-  core.info(formatDetection(plan.detection));
-  for (const [name, value] of Object.entries(outputs)) {
-    core.info(
-      `${name}: ${typeof value === 'string' ? value : JSON.stringify(value)}`,
-    );
+  log(
+    [
+      formatDetection(plan.detection),
+      ...Object.entries(outputs).map(
+        ([name, value]) =>
+          `${name}: ${typeof value === 'string' ? value : JSON.stringify(value)}`,
+      ),
+    ].join('\n'),
+  );
+  for (const [name, value] of Object.entries(outputs))
     core.setOutput(name, value);
-  }
 });

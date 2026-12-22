@@ -107,18 +107,19 @@ export const detect = async ({
 }: DetectInput): Promise<{ findings: Finding[]; plan?: RunPlan }> => {
   const files = await readWorkflowFiles(root);
   const findings = [...legacyReferences(files), ...duplicateJobs(files)];
+  const problems: Finding[] = [];
 
   const detection = await detectRepo(root);
   const packages = detection.packages.filter((p) => !p.template);
   const manifest = await readRepoManifest(root, '.');
-  const settings = await attempt(findings, () =>
+  const settings = await attempt(problems, () =>
     config === ''
       ? parseOrThrow(ciConfigSchema, manifest.ci ?? {}, 'package.json ci key')
       : parseJsonOrThrow(ciConfigSchema, config, 'config input'),
   );
 
   const engineDirs = [...new Set(['.', ...packages.map((p) => p.dir)])];
-  const floor = await attempt(findings, async () =>
+  const floor = await attempt(problems, async () =>
     nodeFloor(
       await Promise.all(
         engineDirs.map(async (dir) => ({
@@ -128,17 +129,21 @@ export const detect = async ({
       ),
     ),
   );
-  const nvmrc = await attempt(findings, async () => {
+  const nvmrc = await attempt(problems, async () => {
     const path = join(root, '.nvmrc');
     return existsSync(path)
       ? nvmrcVersion(await readFile(path, 'utf8'))
       : undefined;
   });
-  if (settings === undefined || hasErrors(findings)) return { findings };
-  const versions = await attempt(findings, () =>
-    nodeVersions({ configured: settings.nodeVersions, floor, nvmrc }),
-  );
-  if (versions === undefined) return { findings };
+  const versions =
+    settings === undefined || problems.length > 0
+      ? undefined
+      : await attempt(problems, () =>
+          nodeVersions({ configured: settings.nodeVersions, floor, nvmrc }),
+        );
+  findings.push(...problems);
+  if (settings === undefined || versions === undefined || hasErrors(findings))
+    return { findings };
 
   const { checks, release, scanBase } = planEvent(
     event,
