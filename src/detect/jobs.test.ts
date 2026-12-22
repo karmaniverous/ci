@@ -120,6 +120,16 @@ describe('ci.yml', () => {
     expect(writers).toEqual(['publish-docs: id-token', 'publish-docs: pages']);
   });
 
+  it("gives every install the packages token, or else the run's own", () => {
+    const tokens = Object.values(jobs)
+      .flatMap(({ steps }) => steps)
+      .filter(({ uses }) => uses === '$/.github/actions/ci-setup')
+      .map((step) => step.with.token);
+    expect(tokens).toEqual(
+      Array(4).fill('${{ secrets.READ_PACKAGES_TOKEN || github.token }}'),
+    );
+  });
+
   it('publishes the site under the name this attempt gave it', () => {
     // deploy-pages refuses two artifacts of one name, which re-runs would leave.
     expect(jobs.docs.env.SITE).toContain('github.run_attempt');

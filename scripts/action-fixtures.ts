@@ -26,10 +26,10 @@ const record = `
 const { execSync } = require('node:child_process');
 const { existsSync, writeFileSync } = require('node:fs');
 const key = '//npm.pkg.github.com/:_authToken';
-const config = execSync('npm config list', { encoding: 'utf8' });
+const config = execSync('npm config list', { encoding: 'utf8', shell: 'bash' });
 writeFileSync('installed.json', JSON.stringify({
   setup: existsSync('setup.txt'),
-  registryToken: config.includes(key + ' = (protected)') && Boolean(process.env['npm_config_' + key]),
+  registryToken: config.includes(key + ' = (protected) ; overridden by env'),
   strayToken: 'TOKEN' in process.env,
 }));
 `;
@@ -75,7 +75,7 @@ const fixtures: Readonly<Record<string, Record<string, string>>> = {
     'package.json': JSON.stringify(library('./dist/missing.d.ts')),
   },
   registry: {
-    // sh drops a variable with such a name, and the recorder looks for it.
+    // sh drops a variable with the name ci-setup uses, and the recorder needs it.
     '.npmrc': [
       '@fixture:registry=https://npm.pkg.github.com',
       '//npm.pkg.github.com/:_authToken=${NOT_SET}',
