@@ -1042,10 +1042,10 @@ var ToolRunner = class extends events.EventEmitter {
           return reject(new Error(`The cwd: ${this.options.cwd} does not exist!`));
         }
         const fileName = this._getSpawnFileName();
-        const cp = child.spawn(fileName, this._getSpawnArgs(optionsNonNull), this._getSpawnOptions(this.options, fileName));
+        const cp2 = child.spawn(fileName, this._getSpawnArgs(optionsNonNull), this._getSpawnOptions(this.options, fileName));
         let stdbuffer = "";
-        if (cp.stdout) {
-          cp.stdout.on("data", (data) => {
+        if (cp2.stdout) {
+          cp2.stdout.on("data", (data) => {
             if (this.options.listeners && this.options.listeners.stdout) {
               this.options.listeners.stdout(data);
             }
@@ -1060,8 +1060,8 @@ var ToolRunner = class extends events.EventEmitter {
           });
         }
         let errbuffer = "";
-        if (cp.stderr) {
-          cp.stderr.on("data", (data) => {
+        if (cp2.stderr) {
+          cp2.stderr.on("data", (data) => {
             state.processStderr = true;
             if (this.options.listeners && this.options.listeners.stderr) {
               this.options.listeners.stderr(data);
@@ -1077,19 +1077,19 @@ var ToolRunner = class extends events.EventEmitter {
             });
           });
         }
-        cp.on("error", (err) => {
+        cp2.on("error", (err) => {
           state.processError = err.message;
           state.processExited = true;
           state.processClosed = true;
           state.CheckComplete();
         });
-        cp.on("exit", (code) => {
+        cp2.on("exit", (code) => {
           state.processExitCode = code;
           state.processExited = true;
           this._debug(`Exit code ${code} received from tool '${this.toolPath}'`);
           state.CheckComplete();
         });
-        cp.on("close", (code) => {
+        cp2.on("close", (code) => {
           state.processExitCode = code;
           state.processExited = true;
           state.processClosed = true;
@@ -1103,7 +1103,7 @@ var ToolRunner = class extends events.EventEmitter {
           if (errbuffer.length > 0) {
             this.emit("errline", errbuffer);
           }
-          cp.removeAllListeners();
+          cp2.removeAllListeners();
           if (error63) {
             reject(error63);
           } else {
@@ -1111,10 +1111,10 @@ var ToolRunner = class extends events.EventEmitter {
           }
         });
         if (this.options.input) {
-          if (!cp.stdin) {
+          if (!cp2.stdin) {
             throw new Error("child process missing stdin");
           }
-          cp.stdin.end(this.options.input);
+          cp2.stdin.end(this.options.input);
         }
       }));
     });
@@ -1528,6 +1528,16 @@ function getIDToken(aud) {
   });
 }
 
+// src/actions/log.ts
+import { randomUUID as randomUUID2 } from "node:crypto";
+import { EOL as EOL6 } from "node:os";
+var log = (text) => {
+  const token = randomUUID2();
+  process.stdout.write(
+    [`::stop-commands::${token}`, text, `::${token}::`, ""].join(EOL6)
+  );
+};
+
 // src/actions/report.ts
 var hasErrors = (findings) => findings.some((f) => f.level === "error");
 var report = (findings) => {
@@ -1556,8 +1566,9 @@ var runAction = async (main) => {
 
 // src/npmAudit/audit.ts
 import { existsSync as existsSync2 } from "node:fs";
+import { cp, mkdtemp, readFile, rm as rm2 } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join as join3 } from "node:path";
-import { setTimeout as setTimeout2 } from "node:timers/promises";
 
 // node_modules/zod/v4/classic/external.js
 var external_exports = {};
@@ -21293,6 +21304,19 @@ var parseJsonOrThrow = (schema, text, where) => {
   return parseOrThrow(schema, json2, where);
 };
 
+// src/tools/retry.ts
+import { setTimeout as setTimeout2 } from "node:timers/promises";
+var retry = async (step, { delays = [2e3, 1e4], log: log2 } = {}) => {
+  for (const delay of delays)
+    try {
+      return await step();
+    } catch (error63) {
+      log2?.(`${messageOf(error63)}; trying again`);
+      await setTimeout2(delay);
+    }
+  return step();
+};
+
 // src/tools/run.ts
 import { spawn as spawn2 } from "node:child_process";
 var run = (command2, args = [], options = {}) => new Promise((resolve2, reject) => {
@@ -21372,45 +21396,68 @@ var judgeAudit = ({
     }),
     ...exceptions.filter((e) => !blocking.some((a) => a.id === e.id)).map((e) => ({
       level: "warning",
-      message: `${file2} accepts ${e.id}, which the audit no longer reports; remove it`
+      message: `${file2} accepts ${e.id}, which no longer needs an exception; remove it`
     }))
   ];
 };
 
 // src/npmAudit/audit.ts
 var command = "npm audit --package-lock-only --omit=dev --json";
+var lockfile = "package-lock.json";
+var lockSchema = external_exports.looseObject({
+  packages: external_exports.record(external_exports.string(), external_exports.unknown())
+});
 var npmAudit = async (cwd) => {
   const { stdout, stderr } = await run(command, [], { cwd, shell: true });
   if (stdout.trim() === "")
     throw new Error(`npm audit printed nothing: ${stderr.trim()}`);
   return stdout;
 };
+var copyManifests = async (root, into) => {
+  const path6 = join3(root, lockfile);
+  const { packages } = parseJsonOrThrow(
+    lockSchema,
+    await readFile(path6, "utf8"),
+    lockfile
+  );
+  await cp(path6, join3(into, lockfile));
+  const dirs = Object.keys(packages).filter(
+    (dir) => !/(?:^|\/)(?:node_modules|\.\.)(?:\/|$)/.test(dir)
+  );
+  for (const dir of /* @__PURE__ */ new Set(["", ...dirs])) {
+    const manifest = join3(dir, "package.json");
+    if (existsSync2(join3(root, manifest)))
+      await cp(join3(root, manifest), join3(into, manifest));
+  }
+};
 var auditLockfile = async ({
   root,
-  retryDelays = [2e3, 1e4],
-  audit = npmAudit,
-  log
+  retries,
+  audit = npmAudit
 }) => {
-  if (!existsSync2(join3(root, "package-lock.json")))
-    throw new Error("No package-lock.json to audit; commit the lockfile");
-  for (const delay of [...retryDelays, void 0])
-    try {
-      return parseJsonOrThrow(
+  if (!existsSync2(join3(root, lockfile)))
+    throw new Error(`No ${lockfile} to audit; commit the lockfile`);
+  const scratch = await mkdtemp(
+    join3(process.env.RUNNER_TEMP ?? tmpdir(), "ci-npm-audit-")
+  );
+  try {
+    await copyManifests(root, scratch);
+    return await retry(
+      async () => parseJsonOrThrow(
         auditReportSchema,
-        await audit(root),
+        await audit(scratch),
         `${command} output`
-      );
-    } catch (error63) {
-      if (delay === void 0) throw error63;
-      log?.(`${messageOf(error63)}; trying again`);
-      await setTimeout2(delay);
-    }
-  throw new Error("unreachable");
+      ),
+      retries
+    );
+  } finally {
+    await rm2(scratch, { recursive: true, force: true });
+  }
 };
 
 // src/npmAudit/exceptions.ts
 import { existsSync as existsSync3 } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile as readFile2 } from "node:fs/promises";
 var exceptionSchema = external_exports.strictObject({
   /** The advisory's GitHub id. */
   id: external_exports.string().regex(/^GHSA(?:-[a-z0-9]{4}){3}$/, "not an advisory id (GHSA-…)"),
@@ -21423,20 +21470,20 @@ var exceptionsSchema = external_exports.array(exceptionSchema).refine(
   (all) => new Set(all.map((e) => e.id)).size === all.length,
   "an advisory is listed twice"
 );
-var readExceptions = async (path6) => existsSync3(path6) ? parseJsonOrThrow(exceptionsSchema, await readFile(path6, "utf8"), path6) : [];
+var readExceptions = async (path6) => existsSync3(path6) ? parseJsonOrThrow(exceptionsSchema, await readFile2(path6, "utf8"), path6) : [];
 
 // src/npmAudit/index.ts
 await runAction(async () => {
   const root = getInput("working-directory") || ".";
   const file2 = getInput("exceptions-file");
   const findings = judgeAudit({
-    report: await auditLockfile({ root, log: info }),
+    report: await auditLockfile({ root, retries: { log } }),
     exceptions: await readExceptions(join4(root, file2)),
     file: file2,
     today: (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)
   });
   report(findings);
-  info(
+  log(
     findings.length === 0 ? "No high or critical advisory in the runtime dependencies" : findings.map(({ level, message }) => `${level}: ${message}`).join("\n")
   );
 });

@@ -1,30 +1,38 @@
 /**
- * Runs `npm audit` over a repo's lockfile, with nothing installed. Spawns
- * npm, which sends the lockfile's package list to the registry.
+ * Runs `npm audit` over a repo's lockfile, with nothing installed. Works on
+ * a copy of the lockfile and manifests alone, so no `.npmrc` in the repo can
+ * turn the audit off or send it elsewhere. Spawns npm, which sends the
+ * lockfile's package list to the registry.
  *
  * @module
  */
 import { existsSync } from 'node:fs';
+import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { setTimeout } from 'node:timers/promises';
 
-import { messageOf } from '../actions/messageOf.ts';
+import { z } from 'zod';
+
 import { parseJsonOrThrow } from '../actions/parseOrThrow.ts';
+import { retry, type RetryOptions } from '../tools/retry.ts';
 import { run } from '../tools/run.ts';
 import { type AuditReport, auditReportSchema } from './report.ts';
 
 const command = 'npm audit --package-lock-only --omit=dev --json';
+const lockfile = 'package-lock.json';
+
+const lockSchema = z.looseObject({
+  packages: z.record(z.string(), z.unknown()),
+});
 
 /** Options for {@link auditLockfile}. */
 export interface AuditOptions {
   /** The repo root. */
   root: string;
-  /** The wait before each retry, in milliseconds: one entry per retry. */
-  retryDelays?: readonly number[];
+  /** How a failed audit is retried. */
+  retries?: RetryOptions;
   /** Runs the command and returns its standard output. */
   audit?: (cwd: string) => Promise<string>;
-  /** Where each failed attempt is reported. */
-  log?: (line: string) => void;
 }
 
 /** npm exits non-zero whenever it finds anything, so its output is the verdict. */
@@ -33,6 +41,26 @@ const npmAudit = async (cwd: string): Promise<string> => {
   if (stdout.trim() === '')
     throw new Error(`npm audit printed nothing: ${stderr.trim()}`);
   return stdout;
+};
+
+/** Copy the lockfile, and the manifest of the root and of every workspace package it lists. */
+const copyManifests = async (root: string, into: string) => {
+  const path = join(root, lockfile);
+  const { packages } = parseJsonOrThrow(
+    lockSchema,
+    await readFile(path, 'utf8'),
+    lockfile,
+  );
+  await cp(path, join(into, lockfile));
+  // A key is a package's directory; one under node_modules is a dependency.
+  const dirs = Object.keys(packages).filter(
+    (dir) => !/(?:^|\/)(?:node_modules|\.\.)(?:\/|$)/.test(dir),
+  );
+  for (const dir of new Set(['', ...dirs])) {
+    const manifest = join(dir, 'package.json');
+    if (existsSync(join(root, manifest)))
+      await cp(join(root, manifest), join(into, manifest));
+  }
 };
 
 /**
@@ -44,23 +72,26 @@ const npmAudit = async (cwd: string): Promise<string> => {
  */
 export const auditLockfile = async ({
   root,
-  retryDelays = [2_000, 10_000],
+  retries,
   audit = npmAudit,
-  log,
 }: AuditOptions): Promise<AuditReport> => {
-  if (!existsSync(join(root, 'package-lock.json')))
-    throw new Error('No package-lock.json to audit; commit the lockfile');
-  for (const delay of [...retryDelays, undefined])
-    try {
-      return parseJsonOrThrow(
-        auditReportSchema,
-        await audit(root),
-        `${command} output`,
-      );
-    } catch (error) {
-      if (delay === undefined) throw error;
-      log?.(`${messageOf(error)}; trying again`);
-      await setTimeout(delay);
-    }
-  throw new Error('unreachable');
+  if (!existsSync(join(root, lockfile)))
+    throw new Error(`No ${lockfile} to audit; commit the lockfile`);
+  const scratch = await mkdtemp(
+    join(process.env.RUNNER_TEMP ?? tmpdir(), 'ci-npm-audit-'),
+  );
+  try {
+    await copyManifests(root, scratch);
+    return await retry(
+      async () =>
+        parseJsonOrThrow(
+          auditReportSchema,
+          await audit(scratch),
+          `${command} output`,
+        ),
+      retries,
+    );
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
 };

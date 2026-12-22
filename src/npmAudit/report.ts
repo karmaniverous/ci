@@ -106,7 +106,7 @@ export const judgeAudit = ({
       .filter((e) => !blocking.some((a) => a.id === e.id))
       .map((e): Finding => ({
         level: 'warning',
-        message: `${file} accepts ${e.id}, which the audit no longer reports; remove it`,
+        message: `${file} accepts ${e.id}, which no longer needs an exception; remove it`,
       })),
   ];
 };
