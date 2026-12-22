@@ -130,7 +130,7 @@ describe('extractMerges', () => {
     await git(root, 'commit', '-a', '-m', 'other');
     await expect(git(root, 'merge', 'topic')).rejects.toThrow('exited 1');
     await write('a.txt', 'resolved');
-    await write(':(odd) name.txt', 'slipped in');
+    await write('(odd) ñame.txt', 'slipped in');
     await git(root, 'rm', 'gone.txt');
     await git(root, 'add', '.');
     await git(root, 'commit', '-m', 'merge');
@@ -149,7 +149,7 @@ describe('extractMerges', () => {
       expect(rest).toEqual([]);
       expect(content.commit).toBe(await git(root, 'rev-parse', 'HEAD'));
       expect((await readdir(content.dir)).sort()).toEqual([
-        ':(odd) name.txt',
+        '(odd) ñame.txt',
         'a.txt',
       ]);
       expect(await readFile(join(content.dir, 'a.txt'), 'utf8')).toBe(
