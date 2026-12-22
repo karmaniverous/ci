@@ -58,6 +58,8 @@ const workflowSchema = z.object({
         .transform((needs) => [needs].flat()),
       if: z.string().default(''),
       permissions: z.record(z.string(), z.string()),
+      env: z.record(z.string(), z.string()).default({}),
+      outputs: z.record(z.string(), z.string()).default({}),
       steps: z.array(
         z.object({
           uses: z.string().default(''),
@@ -116,6 +118,16 @@ describe('ci.yml', () => {
         .map(([scope]) => `${id}: ${scope}`),
     );
     expect(writers).toEqual(['publish-docs: id-token', 'publish-docs: pages']);
+  });
+
+  it('publishes the site under the name this attempt gave it', () => {
+    // deploy-pages refuses two artifacts of one name, which re-runs would leave.
+    expect(jobs.docs.env.SITE).toContain('github.run_attempt');
+    expect(jobs.docs.outputs.site).toBe('${{ env.SITE }}');
+    expect(jobs.docs.steps.at(-1)?.with.artifact).toBe('${{ env.SITE }}');
+    expect(jobs['publish-docs'].steps.at(-1)?.with.artifact_name).toBe(
+      '${{ needs.docs.outputs.site }}',
+    );
   });
 
   it("checks out Detect's commit in every later job, leaving no token behind", () => {

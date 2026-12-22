@@ -7,6 +7,10 @@ name: ci
 
 on:
   workflow_call:
+    secrets:
+      READ_PACKAGES_TOKEN:
+        description: Reads GitHub Packages the run's own token can't, such as another organization's private ones.
+        required: false
 
 permissions: {}
 
@@ -86,6 +90,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/ci-setup
         with:
+          token: ${{ secrets.READ_PACKAGES_TOKEN || github.token }}
           node-version: ${{ matrix.node }}
       - run: npm run verify -- --ci
 
@@ -104,6 +109,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/ci-setup
         with:
+          token: ${{ secrets.READ_PACKAGES_TOKEN || github.token }}
           node-version: ${{ needs.detect.outputs.node-floor || needs.detect.outputs.node-version }}
       - uses: $/.github/actions/ci-pack
 
@@ -125,6 +131,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/ci-setup
         with:
+          token: ${{ secrets.READ_PACKAGES_TOKEN || github.token }}
           node-version: ${{ needs.detect.outputs.node-version }}
           setup: ${{ matrix.setup }}
       - name: Run the commands
@@ -138,6 +145,12 @@ jobs:
     permissions:
       contents: read
       packages: read
+    env:
+      # A name per attempt: deploy-pages refuses two artifacts of one name,
+      # which a second full run would leave. Empty when nothing is published.
+      SITE: ${{ contains(fromJSON(needs.detect.outputs.jobs), 'publish-docs') && format('github-pages-{0}', github.run_attempt) || '' }}
+    outputs:
+      site: ${{ env.SITE }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -145,10 +158,11 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/ci-setup
         with:
+          token: ${{ secrets.READ_PACKAGES_TOKEN || github.token }}
           node-version: ${{ needs.detect.outputs.node-version }}
       - uses: $/.github/actions/ci-docs
         with:
-          upload: ${{ contains(fromJSON(needs.detect.outputs.jobs), 'publish-docs') }}
+          artifact: ${{ env.SITE }}
 
   publish-docs:
     name: Publish Docs
@@ -163,7 +177,8 @@ jobs:
     permissions:
       id-token: write
       pages: write
-    # GitHub Pages takes one deployment at a time. Tags pushed together queue.
+    # GitHub Pages takes one deployment at a time. Tags pushed together queue,
+    # first come, first served.
     concurrency:
       group: github-pages
       queue: max
@@ -173,6 +188,8 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.docs.outputs.site }}
 
   result:
     name: Result
