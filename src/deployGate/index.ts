@@ -5,30 +5,20 @@
  * @module
  */
 import * as core from '@actions/core';
-import { z } from 'zod';
 
 import { log } from '../actions/log.ts';
-import { parseOrThrow } from '../actions/parseOrThrow.ts';
 import { report } from '../actions/report.ts';
 import { runAction } from '../actions/runAction.ts';
 import { retry } from '../tools/retry.ts';
 import { countDeploys, waitForTurn } from './gate.ts';
-
-const number = (name: string, schema: z.ZodNumber) =>
-  parseOrThrow(
-    z.string().trim().min(1).pipe(z.coerce.number()).pipe(schema),
-    core.getInput(name, { required: true }),
-    `${name} input`,
-  );
+import { readLimits } from './options.ts';
 
 await runAction(async () => {
   const command = core.getInput('command', { required: true });
-  const minutes = number('wait-minutes', z.number().min(0));
+  const limits = readLimits((name) => core.getInput(name));
   const opened = await waitForTurn({
+    ...limits,
     count: () => retry(() => countDeploys(command), { log }),
-    limit: number('limit', z.int().min(1)),
-    wait: minutes * 60_000,
-    poll: number('poll-seconds', z.number().min(1)) * 1_000,
     log,
   });
   core.setOutput('timed-out', !opened);
@@ -36,7 +26,7 @@ await runAction(async () => {
     report([
       {
         level: 'warning',
-        message: `Still busy after ${String(minutes)} minutes; deploying anyway`,
+        message: `Still busy after ${String(limits.wait / 60_000)} minutes; deploying anyway`,
       },
     ]);
 });

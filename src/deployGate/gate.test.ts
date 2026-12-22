@@ -50,6 +50,12 @@ describe('countDeploys', () => {
     expect(await countDeploys('seq 3 | wc -l')).toBe(3);
   });
 
+  it('fails when the command takes too long', async () => {
+    await expect(countDeploys('sleep 5; echo 0', 500)).rejects.toThrow(
+      'took over 0.5 seconds',
+    );
+  });
+
   it.each([
     ['prints no number', 'echo none', 'must print one number, not "none"'],
     ['prints more than a number', 'echo 3 deploys', 'not "3 deploys"'],

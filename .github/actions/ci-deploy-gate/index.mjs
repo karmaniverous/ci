@@ -779,7 +779,7 @@ function findInPath(tool) {
 }
 
 // node_modules/@actions/exec/lib/toolrunner.js
-import { setTimeout } from "timers";
+import { setTimeout as setTimeout2 } from "timers";
 var __awaiter5 = function(thisArg, _arguments, P, generator) {
   function adopt(value) {
     return value instanceof P ? value : new P(function(resolve2) {
@@ -1188,7 +1188,7 @@ var ExecState = class _ExecState extends events.EventEmitter {
     if (this.processClosed) {
       this._setResult();
     } else if (this.processExited) {
-      this.timeout = setTimeout(_ExecState.HandleTimeout, this.delay, this);
+      this.timeout = setTimeout2(_ExecState.HandleTimeout, this.delay, this);
     }
   }
   _debug(message) {
@@ -1524,6 +1524,134 @@ function getIDToken(aud) {
     return yield OidcClient.getIDToken(aud);
   });
 }
+
+// src/actions/log.ts
+import { randomUUID as randomUUID2 } from "node:crypto";
+import { EOL as EOL6 } from "node:os";
+var log = (text) => {
+  const token = randomUUID2();
+  process.stdout.write(
+    [`::stop-commands::${token}`, text, `::${token}::`, ""].join(EOL6)
+  );
+};
+
+// src/actions/report.ts
+var hasErrors = (findings) => findings.some((f) => f.level === "error");
+var report = (findings) => {
+  for (const { level, message, file: file2, line } of findings)
+    core_exports[level](message, {
+      ...file2 === void 0 ? {} : { file: file2 },
+      ...line === void 0 ? {} : { startLine: line }
+    });
+  if (hasErrors(findings)) process.exitCode = ExitCode.Failure;
+};
+
+// src/actions/messageOf.ts
+var messageOf = (error63) => {
+  if (!(error63 instanceof Error)) return String(error63);
+  return error63.cause === void 0 ? error63.message : `${error63.message}: ${messageOf(error63.cause)}`;
+};
+
+// src/actions/runAction.ts
+var runAction = async (main) => {
+  try {
+    await main();
+  } catch (error63) {
+    setFailed(messageOf(error63));
+  }
+};
+
+// src/tools/retry.ts
+import { setTimeout as setTimeout3 } from "node:timers/promises";
+var retry = async (step, { delays = [2e3, 1e4], log: log2 } = {}) => {
+  for (const delay of delays)
+    try {
+      return await step();
+    } catch (error63) {
+      log2?.(`${messageOf(error63)}; trying again`);
+      await setTimeout3(delay);
+    }
+  return step();
+};
+
+// src/deployGate/gate.ts
+import { setTimeout as setTimeout4 } from "node:timers/promises";
+
+// src/tools/run.ts
+import { spawn as spawn2 } from "node:child_process";
+var run = (command, args = [], { input: input2, encoding = "utf8", timeout, ...options } = {}) => new Promise((resolve2, reject) => {
+  const child2 = spawn2(command, args, {
+    ...options,
+    stdio: ["pipe", "pipe", "pipe"]
+  });
+  const output2 = { stdout: "", stderr: "" };
+  for (const stream of ["stdout", "stderr"]) {
+    child2[stream].setEncoding(encoding);
+    child2[stream].on("data", (chunk) => {
+      output2[stream] += chunk;
+    });
+  }
+  const timer = timeout === void 0 ? void 0 : setTimeout(() => {
+    child2.kill();
+    child2.stdout.destroy();
+    child2.stderr.destroy();
+    reject(
+      new Error(
+        `${command} took over ${String(timeout / 1e3)} seconds`
+      )
+    );
+  }, timeout);
+  child2.stdin.on("error", () => void 0);
+  child2.stdin.end(input2, encoding);
+  child2.on("error", (error63) => {
+    clearTimeout(timer);
+    reject(new Error(`Cannot run ${command}`, { cause: error63 }));
+  });
+  child2.on("close", (code) => {
+    clearTimeout(timer);
+    resolve2({ code, ...output2 });
+  });
+});
+var runOrThrow = async (command, args = [], options = {}) => {
+  const { code, stdout, stderr } = await run(command, args, options);
+  if (code !== 0)
+    throw new Error(
+      `${[command, ...args].join(" ")} exited ${String(code)}: ${stderr.trim()}`
+    );
+  return stdout.trim();
+};
+
+// src/deployGate/gate.ts
+var COUNT_TIMEOUT = 6e4;
+var countDeploys = async (command, timeout = COUNT_TIMEOUT) => {
+  const output2 = await runOrThrow(
+    "bash",
+    ["--noprofile", "--norc", "-eo", "pipefail", "-c", command],
+    { timeout }
+  );
+  if (!/^\d+$/.test(output2))
+    throw new Error(`The command must print one number, not "${output2}"`);
+  return Number(output2);
+};
+var waitForTurn = async ({
+  count,
+  limit,
+  wait,
+  poll,
+  log: log2,
+  now = Date.now,
+  sleep = setTimeout4
+}) => {
+  const deadline = now() + wait;
+  for (; ; ) {
+    const busy = await count();
+    log2(`${String(busy)} in progress; the limit is ${String(limit)}`);
+    if (busy < limit) return true;
+    const left = deadline - now();
+    if (left <= 0) return false;
+    await sleep(Math.min(poll, left));
+  }
+};
 
 // node_modules/zod/v4/classic/external.js
 var external_exports = {};
@@ -18388,7 +18516,7 @@ function toJSONSchema(input2, params) {
       const [_, schema] = entry;
       processSchema(schema, ctx2);
     }
-    const schemas = {};
+    const schemas2 = {};
     const external = {
       registry: registry2,
       uri: params?.uri,
@@ -18398,15 +18526,15 @@ function toJSONSchema(input2, params) {
     for (const entry of registry2._idmap.entries()) {
       const [key, schema] = entry;
       extractDefs(ctx2, schema);
-      assignProp(schemas, key, finalize(ctx2, schema));
+      assignProp(schemas2, key, finalize(ctx2, schema));
     }
     if (Object.keys(defs).length > 0) {
       const defsSegment = ctx2.target === "draft-2020-12" ? "$defs" : "definitions";
-      schemas.__shared = {
+      schemas2.__shared = {
         [defsSegment]: defs
       };
     }
-    return { schemas };
+    return { schemas: schemas2 };
   }
   const ctx = initializeContext({ ...params, processors: allProcessors });
   processSchema(input2, ctx);
@@ -21242,16 +21370,6 @@ function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 
-// src/actions/log.ts
-import { randomUUID as randomUUID2 } from "node:crypto";
-import { EOL as EOL6 } from "node:os";
-var log = (text) => {
-  const token = randomUUID2();
-  process.stdout.write(
-    [`::stop-commands::${token}`, text, `::${token}::`, ""].join(EOL6)
-  );
-};
-
 // src/actions/parseOrThrow.ts
 var parseOrThrow = (schema, value, where) => {
   const parsed = schema.safeParse(value);
@@ -21260,128 +21378,29 @@ var parseOrThrow = (schema, value, where) => {
   return parsed.data;
 };
 
-// src/actions/report.ts
-var hasErrors = (findings) => findings.some((f) => f.level === "error");
-var report = (findings) => {
-  for (const { level, message, file: file2, line } of findings)
-    core_exports[level](message, {
-      ...file2 === void 0 ? {} : { file: file2 },
-      ...line === void 0 ? {} : { startLine: line }
-    });
-  if (hasErrors(findings)) process.exitCode = ExitCode.Failure;
+// src/deployGate/options.ts
+var number4 = (schema) => external_exports.string().trim().min(1).pipe(external_exports.coerce.number()).pipe(schema);
+var schemas = {
+  limit: number4(external_exports.int().min(1)),
+  "wait-minutes": number4(external_exports.number().min(0)),
+  "poll-seconds": number4(external_exports.number().min(1))
 };
-
-// src/actions/messageOf.ts
-var messageOf = (error63) => {
-  if (!(error63 instanceof Error)) return String(error63);
-  return error63.cause === void 0 ? error63.message : `${error63.message}: ${messageOf(error63.cause)}`;
-};
-
-// src/actions/runAction.ts
-var runAction = async (main) => {
-  try {
-    await main();
-  } catch (error63) {
-    setFailed(messageOf(error63));
-  }
-};
-
-// src/tools/retry.ts
-import { setTimeout as setTimeout2 } from "node:timers/promises";
-var retry = async (step, { delays = [2e3, 1e4], log: log2 } = {}) => {
-  for (const delay of delays)
-    try {
-      return await step();
-    } catch (error63) {
-      log2?.(`${messageOf(error63)}; trying again`);
-      await setTimeout2(delay);
-    }
-  return step();
-};
-
-// src/deployGate/gate.ts
-import { setTimeout as setTimeout3 } from "node:timers/promises";
-
-// src/tools/run.ts
-import { spawn as spawn2 } from "node:child_process";
-var run = (command, args = [], { input: input2, encoding = "utf8", ...options } = {}) => new Promise((resolve2, reject) => {
-  const child2 = spawn2(command, args, {
-    ...options,
-    stdio: ["pipe", "pipe", "pipe"]
-  });
-  const output2 = { stdout: "", stderr: "" };
-  for (const stream of ["stdout", "stderr"]) {
-    child2[stream].setEncoding(encoding);
-    child2[stream].on("data", (chunk) => {
-      output2[stream] += chunk;
-    });
-  }
-  child2.stdin.on("error", () => void 0);
-  child2.stdin.end(input2, encoding);
-  child2.on("error", (error63) => {
-    reject(new Error(`Cannot run ${command}`, { cause: error63 }));
-  });
-  child2.on("close", (code) => {
-    resolve2({ code, ...output2 });
-  });
-});
-var runOrThrow = async (command, args = [], options = {}) => {
-  const { code, stdout, stderr } = await run(command, args, options);
-  if (code !== 0)
-    throw new Error(
-      `${[command, ...args].join(" ")} exited ${String(code)}: ${stderr.trim()}`
-    );
-  return stdout.trim();
-};
-
-// src/deployGate/gate.ts
-var countDeploys = async (command) => {
-  const output2 = await runOrThrow("bash", [
-    "--noprofile",
-    "--norc",
-    "-eo",
-    "pipefail",
-    "-c",
-    command
-  ]);
-  if (!/^\d+$/.test(output2))
-    throw new Error(`The command must print one number, not "${output2}"`);
-  return Number(output2);
-};
-var waitForTurn = async ({
-  count,
-  limit,
-  wait,
-  poll,
-  log: log2,
-  now = Date.now,
-  sleep = setTimeout3
-}) => {
-  const deadline = now() + wait;
-  for (; ; ) {
-    const busy = await count();
-    log2(`${String(busy)} in progress; the limit is ${String(limit)}`);
-    if (busy < limit) return true;
-    const left = deadline - now();
-    if (left <= 0) return false;
-    await sleep(Math.min(poll, left));
-  }
+var readLimits = (input2) => {
+  const read = (name) => parseOrThrow(schemas[name], input2(name), `${name} input`);
+  return {
+    limit: read("limit"),
+    wait: read("wait-minutes") * 6e4,
+    poll: read("poll-seconds") * 1e3
+  };
 };
 
 // src/deployGate/index.ts
-var number4 = (name, schema) => parseOrThrow(
-  external_exports.string().trim().min(1).pipe(external_exports.coerce.number()).pipe(schema),
-  getInput(name, { required: true }),
-  `${name} input`
-);
 await runAction(async () => {
   const command = getInput("command", { required: true });
-  const minutes = number4("wait-minutes", external_exports.number().min(0));
+  const limits = readLimits((name) => getInput(name));
   const opened = await waitForTurn({
+    ...limits,
     count: () => retry(() => countDeploys(command), { log }),
-    limit: number4("limit", external_exports.int().min(1)),
-    wait: minutes * 6e4,
-    poll: number4("poll-seconds", external_exports.number().min(1)) * 1e3,
     log
   });
   setOutput("timed-out", !opened);
@@ -21389,7 +21408,7 @@ await runAction(async () => {
     report([
       {
         level: "warning",
-        message: `Still busy after ${String(minutes)} minutes; deploying anyway`
+        message: `Still busy after ${String(limits.wait / 6e4)} minutes; deploying anyway`
       }
     ]);
 });

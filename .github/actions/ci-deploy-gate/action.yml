@@ -3,13 +3,13 @@ description: Waits while the target already has too many deploys in progress. Wh
 
 inputs:
   command:
-    description: A Bash script that prints how many deploys are in progress, and nothing else. The step fails when it still fails after two more tries.
+    description: A Bash script that prints how many deploys are in progress, and nothing else. It fails when it takes over a minute. The step fails when two more tries fail too.
     required: true
   limit:
     description: How many deploys may be in progress at once. The gate opens when fewer are.
     required: true
   wait-minutes:
-    description: The longest wait.
+    description: How long to wait before going on; a slow command can add a few minutes.
     required: false
     default: '20'
   poll-seconds:

@@ -7,22 +7,26 @@ import { setTimeout } from 'node:timers/promises';
 
 import { runOrThrow } from '../tools/run.ts';
 
+/** The longest a count may take, in milliseconds. */
+const COUNT_TIMEOUT = 60_000;
+
 /**
  * Count the deploys in progress with a command of the caller's.
  *
  * @param command - A Bash script whose output is the number.
+ * @param timeout - The longest it may take, in milliseconds; a minute by default.
  * @returns The number.
- * @throws Error when the command fails or prints anything else.
+ * @throws Error when the command fails, takes too long or prints anything else.
  */
-export const countDeploys = async (command: string): Promise<number> => {
-  const output = await runOrThrow('bash', [
-    '--noprofile',
-    '--norc',
-    '-eo',
-    'pipefail',
-    '-c',
-    command,
-  ]);
+export const countDeploys = async (
+  command: string,
+  timeout = COUNT_TIMEOUT,
+): Promise<number> => {
+  const output = await runOrThrow(
+    'bash',
+    ['--noprofile', '--norc', '-eo', 'pipefail', '-c', command],
+    { timeout },
+  );
   if (!/^\d+$/.test(output))
     throw new Error(`The command must print one number, not "${output}"`);
   return Number(output);

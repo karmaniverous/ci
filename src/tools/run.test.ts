@@ -22,6 +22,15 @@ describe('run', () => {
     expect(stdout).toBe('\u00e9\0\u00a0');
   });
 
+  it('gives up on a command that takes too long, whatever it started', async () => {
+    const started = Date.now();
+    const command = `require('child_process').spawnSync(process.execPath, ['-e', 'setTimeout(() => {}, 5000)'], { stdio: 'inherit' })`;
+    await expect(
+      run(process.execPath, ['-e', command], { timeout: 1_000 }),
+    ).rejects.toThrow('took over 1 seconds');
+    expect(Date.now() - started).toBeLessThan(4_000);
+  });
+
   it('fails when the command cannot start', async () => {
     await expect(run('no-such-command')).rejects.toThrow(
       'Cannot run no-such-command',

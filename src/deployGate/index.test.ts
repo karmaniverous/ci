@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { actionRunner } from '../testing/actionRunner.ts';
 import { useTempRepos } from '../testing/tempRepo.ts';
 
-const deployGate = actionRunner('ci-deploy-gate', useTempRepos());
+const tempRepo = useTempRepos();
+const deployGate = actionRunner('ci-deploy-gate', tempRepo);
 
-const gate = (inputs: Record<string, string>) =>
+const gate = (inputs: Record<string, string>, cwd = '.') =>
   deployGate({
+    cwd,
     inputs: {
       command: 'echo 1',
       limit: '2',
@@ -31,15 +33,18 @@ describe('ci-deploy-gate', () => {
     expect(code).toBe(0);
   });
 
-  it.each([
-    ['limit', '0'],
-    ['limit', '1.5'],
-    ['limit', 'many'],
-    ['wait-minutes', '-1'],
-    ['poll-seconds', '0'],
-  ])('refuses %s: %s', async (name, value) => {
-    const { code, stdout } = await gate({ [name]: value });
-    expect(stdout).toContain(`::error::${name} input`);
+  it('tries a failed command again', async () => {
+    const { code, outputs } = await gate(
+      { command: '[ -e tried ] && echo 1 || { touch tried; exit 1; }' },
+      await tempRepo({}),
+    );
+    expect(outputs).toEqual({ 'timed-out': 'false' });
+    expect(code).toBe(0);
+  });
+
+  it('fails on an input it cannot read', async () => {
+    const { code, stdout } = await gate({ limit: 'many' });
+    expect(stdout).toContain('::error::limit input');
     expect(code).toBe(1);
   });
 });
