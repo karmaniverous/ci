@@ -29,7 +29,7 @@ A repo can do both: call the workflow for its checks, and have a [deploy workflo
 
 ## Before the first run
 
-**The organization's Actions policy** (Settings, Actions, General) must allow the actions, or the run doesn't start. If it allows only selected ones, add `karmaniverous/ci/*` to the list, and turn on "Allow actions created by GitHub": the workflow, `ci-setup` and `ci-docs` use `actions/*`.
+**The organization's Actions policy** (Settings, Actions, General) must allow the actions, or the run doesn't start. If it allows only selected ones, add `karmaniverous/ci/*` to the list (if a run still says an action isn't allowed, add the path it names), and turn on "Allow actions created by GitHub": the workflow, `ci-setup` and `ci-docs` use `actions/*`.
 
 **The version** follows the `@`:
 
@@ -37,13 +37,15 @@ A repo can do both: call the workflow for its checks, and have a [deploy workflo
 | --- | --- |
 | `@v1` | the current 1.x release, updated for you; what a caller normally uses |
 | `@1.0.0` | that release, for good |
-| `@<full commit SHA>` | that commit; needed when a policy requires actions pinned to a SHA |
+| `@<full commit SHA>` | that commit, for good |
+
+If a policy requires every action to be pinned to a full SHA, pinning these isn't enough: `ci-setup`, `ci-docs` and this repo's workflow use `actions/*` by tag, and the policy covers those too. Write a workflow of your own, with steps of your own in place of those two. The other eight use no other action.
 
 Use one version for all the actions of a workflow: outputs of one are inputs of another. [Versions](https://github.com/karmaniverous/ci#versions) lists what a major version protects.
 
 **Permissions** only shrink on the way down. A workflow that is called can use no more than its caller grants, and a run whose called workflow asks for more doesn't start. So the caller grants the most any job needs, and each job takes its own share. The next table has what each action needs.
 
-**Secrets** go only to the workflow that is called directly. If that one calls another, it must pass them on. A caller can't pass an environment's secrets: the job that reads them names the `environment` itself, in the called workflow, and the caller uses `secrets: inherit`.
+**Secrets** go only to the workflow that is called directly. If that one calls another, it must pass them on. An environment's secrets reach only a job that names the `environment`, in the called workflow, and the caller must still pass them: with `secrets: inherit`, or from another organization by name, which the called workflow then declares. A secret that nobody passes is an empty string, with no error.
 
 ## What each action needs
 
@@ -66,14 +68,14 @@ All of them run on `ubuntu-latest` and `windows-latest`. Refer to one as `karman
 
 Some things the inputs don't say:
 
-- **`ci-detect`** expects a repo whose `package.json` files state `engines.node`. It applies the [README's rules](https://github.com/karmaniverous/ci#inputs) for its inputs, so a repo with a root `docs` script must pass `docs-commands` (`'[]'` for none), and one without it must not. It fails on a workflow in the repo that still refers to a repo named `gha-workflows`, whoever owns it. Its `jobs` output follows the event: on `schedule` it is `scan` alone, and `publish-docs` is there only on a regular release tag.
+- **`ci-detect`** needs a Node version from `engines.node`, `.nvmrc` or `node-versions`, and an `engines.node` must set a lowest one. It applies the [README's rules](https://github.com/karmaniverous/ci#inputs) for its inputs, so a repo with a root `docs` script must pass `docs-commands` (`'[]'` for none), and one without it must not. It fails on a workflow in the repo that still refers to a repo named `gha-workflows`, whoever owns it. Its `jobs` output follows the event: on `schedule` it is `scan` alone, and `publish-docs` is there only on a regular release tag.
 - **`ci-secret-scan`** downloads TruffleHog from its GitHub release and checks its hash, for Linux on x64 and arm64 and Windows on x64. It fails on a shallow checkout. A live secret fails the step. To only report for a while, set `continue-on-error: true` on it.
 - **`ci-npm-audit`** covers runtime dependencies, and only high and critical advisories. It has no report on devDependencies: run `npm audit` in a step of its own if you want one.
-- **`ci-setup`** doesn't read `.nvmrc`: pass the version, or `ci-detect`'s `node-version`. It runs `npm ci` and installs no global tools, so call a CLI with `npx` or from an npm script, or install it in a step after this one. The [token](#private-packages) goes to the install only.
+- **`ci-setup`** doesn't read `.nvmrc`: pass the version, or `ci-detect`'s `node-version`. It is for npm only, with a `package-lock.json` or `npm-shrinkwrap.json`. It runs `npm ci` and installs no global tools, so call a CLI with `npx` or from an npm script, or install it in a step after this one. The [token](#private-packages) goes to the install only.
 - **`ci-pack`** runs the `repo-tools` the repo has installed, so the repo needs [`@karmaniverous/repo-tools`](https://github.com/karmaniverous/repo-tools) as a devDependency.
 - **`ci-docs`** only uploads the site. Publishing it takes a job with `actions/deploy-pages`, `pages: write` and `id-token: write`, as in [this repo's workflow](../.github/workflows/ci.yml).
 - **`ci-environment`** goes by the event: the branch pushed, the base branch of a pull request, or the branch chosen under "Run workflow". It doesn't see a `ref` input of your own.
-- **`ci-deploy-gate`** treats its command's failure as a failure, not as a busy target. To let the deploy go on when counting fails, have the command print `0` then: `./scripts/count-deploys.sh || echo 0`.
+- **`ci-deploy-gate`** treats its command's failure as a failure, not as a busy target. To let the deploy go on when counting fails, have the command print only `0` then: `n=$(./scripts/count-deploys.sh) || n=0; echo "$n"`.
 
 ## A CI workflow of your own
 
@@ -161,6 +163,13 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           token: ${{ secrets.READ_PACKAGES_TOKEN || github.token }}
+      # GitHub drops a job output that holds a secret's value, and an empty
+      # script would pass.
+      - if: needs.detect.outputs.package-script == ''
+        shell: bash
+        run: |
+          echo "::error::The package commands didn't reach this job."
+          exit 1
       # Your own sign-in or services go here.
       - run: ${{ needs.detect.outputs.package-script }}
         shell: bash
@@ -211,10 +220,11 @@ jobs:
       package-commands: '["npm run verify"]'
 ```
 
-- `Result` fails when a planned job isn't among its `needs`. This workflow has no docs job, so a repo with a `docs` script passes `docs-commands: '[]'`; its `verify` builds the docs anyway. To publish them, add the `docs` and `publish-docs` jobs from [this repo's workflow](../.github/workflows/ci.yml), and both to `result`'s `needs`.
+- It tests on Linux and Windows, at the Node floor and `.nvmrc`'s version. For other choices, give the workflow `os` and `node-versions` inputs and pass them to `ci-detect`: `os: '["ubuntu-latest"]'` is Linux only.
+- `Result` fails when a planned job isn't among its `needs`. This workflow has no docs job, so a repo with a `docs` script passes `docs-commands: '[]'`; list the command that builds them under `package-commands` to check them. To publish them, add the `docs` and `publish-docs` jobs from [this repo's workflow](../.github/workflows/ci.yml), and both to `result`'s `needs`.
 - `contains(fromJSON(…jobs), '…')` is what keeps the weekly schedule to the scan. A job of your own needs a condition of its own, such as `github.event_name != 'schedule'`. List it in `result`'s `needs`, where its failure counts, planned or not.
 - Require one check: `ci / Result`, the calling job's name and then the called one's.
-- If `acme/ci` is private, allow the organization's repos to use it: Settings, Actions, General, Access.
+- If `acme/ci` is private, allow the organization's repos to use it (its Settings, Actions, General, Access). Only private repos can then call it: a public repo needs a public one. It also needs the `v1` tag its callers name.
 
 ## Private packages
 
@@ -225,7 +235,7 @@ jobs:
 //npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
 ```
 
-The second line is for local use, and can stay: in CI `ci-setup`'s token outranks it. The run's own token, the default, reads a package when the job has `packages: read` and the package's settings ("Manage Actions access") give the repo access. For any other, pass a secret that can only read packages.
+The second line is for local use, and can stay: in CI `ci-setup`'s token outranks it. The run's own token, the default, reads a package when the job has `packages: read` and the package's settings ("Manage Actions access") give the repo access. For any other, pass a secret: a classic personal access token with only `read:packages`, since GitHub Packages takes no fine-grained one. Add it to Dependabot's secrets too. A pull request from a fork gets no secrets.
 
 **The pack check.** `repo-tools pack-check` installs each tarball in a scratch folder outside the repo, where the repo's `.npmrc` doesn't apply and `ci-setup`'s token is gone. If a package you publish depends on a private one, put the registry and a token in the job's user-level npm config right before `ci-pack`, and not earlier, since every later step can read them:
 
@@ -243,7 +253,7 @@ The second line is for local use, and can stay: in CI `ci-setup`'s token outrank
 
 This repo's reusable workflow has no such step, so a repo that needs it needs a workflow of its own, as above. A package that isn't published isn't packed, and private dependencies are no trouble there.
 
-**The audit** asks npm's public registry, which has no advisories for private packages.
+**The audit** asks npm's public registry, which has no advisories for private packages. Their names and versions are part of what it asks.
 
 ## A deploy workflow
 
@@ -306,26 +316,52 @@ jobs:
       # Sign in to the cloud here: id-token lets a role trust this run.
       - uses: karmaniverous/ci/.github/actions/ci-deploy-gate@v1
         with:
+          # In the calling repo, and executable. Leave this step out if the
+          # target has no limit.
           command: ./scripts/count-deploys.sh
           limit: 8
       - uses: karmaniverous/ci/.github/actions/ci-superseded@v1
       - run: ${{ inputs.deploy-command }}
         shell: bash
+        # The command sees only what is listed here, secrets included.
         env:
           STAGE: ${{ needs.plan.outputs.environment }}
 ```
 
-The caller triggers it on `push` to those branches and on `workflow_dispatch`, passes `secrets: inherit`, and grants `contents: read`, `packages: read` and `id-token: write`.
+To deploy only what passed its checks, call both workflows from one file. With the `on` and `concurrency` blocks of [the caller above](#a-ci-workflow-of-your-own), and every branch that deploys under `push`:
+
+```yaml
+permissions:
+  contents: read
+  packages: read
+  id-token: write
+
+jobs:
+  ci:
+    uses: acme/ci/.github/workflows/ci.yml@v1
+    secrets: inherit
+    with:
+      package-commands: '["npm run verify"]'
+  deploy:
+    needs: ci
+    uses: acme/ci/.github/workflows/deploy.yml@v1
+    secrets: inherit
+    with:
+      deploy-command: npm run deploy
+```
+
+A pull request, a tag and the weekly schedule deploy nothing, because `ci-environment` gives them `deploy` false.
 
 - **Order.** Everything slow or waiting comes before `ci-superseded`, and only the deploy after it.
-- **Deploy only what passed.** The two workflows run side by side. To deploy after the checks, call both from one workflow, and give the deploy job `needs: ci`. Then `concurrency` in that caller must not cancel a run that is deploying: cancel only pull requests, as the callers here do.
-- **Checks that need an environment's settings.** `ci-environment` gives a pull request its base branch's environment, with `deploy` false. A branch no pattern matches gets an empty name, so choose the one to check it against: `${{ needs.plan.outputs.environment || 'dev' }}`.
+- **One branch, one run at a time.** Keep the caller's `concurrency` group: it makes a branch's runs wait for each other, so an older commit can't deploy after a newer one whose checks were faster. It cancels only pull requests, never a deploy. Without the group, pass `attempt: 2` to `ci-superseded`, which then checks first attempts too.
+- **Cloud sign-in.** With `environment:` on the job, the subject of its OIDC token is `repo:<owner>/<repo>:environment:<name>`, without the branch. A cloud role that trusts a branch needs its trust policy changed before the first deploy.
+- **Checks that need an environment's settings.** `ci-environment` gives a pull request its base branch's environment, with `deploy` false. A branch no pattern matches gets an empty name, so choose the one to check it against: `${{ needs.plan.outputs.environment || 'dev' }}`. Use the name to choose settings that aren't secret, and don't put it in that job's `environment:`, which would hand the environment's secrets to the pull request's code.
 - **A `ref` input.** If "Run workflow" takes a `ref` to deploy, `ci-environment` still answers for the branch the run started from, and `ci-superseded` compares that branch. Pass `ci-superseded` the `branch` and `sha` you checked out. It is simpler to have no such input: start the run from the branch to deploy.
 
 ## Replacing an in-house CI
 
 1. **Map each step** of the old workflow to an action in the [table](#what-each-action-needs), and keep the steps that have none. Check names, exception files and secret names are the ones other settings depend on, so list those first.
 2. **Move the exceptions** to the [two files](https://github.com/karmaniverous/ci#exceptions) these actions read, or pass your file's name as `exclude-file` or `exceptions-file`. The audit's file is checked strictly: an unknown key, a duplicate, or a date that isn't `YYYY-MM-DD` fails.
-3. **Try it in one repo.** Pin that repo's caller to a branch of the new workflow, and open a pull request. To see the full-history secret scan before it can block `main`, start a run by hand from the branch ("Run workflow" needs the file on the default branch first), or put `continue-on-error: true` on the scan for the first days.
+3. **Try it in one repo.** Pin that repo's caller to a branch of the new workflow, and open a pull request. To see the full-history secret scan before it can block `main`, start a run by hand from the branch ("Run workflow" needs the file on the default branch first, with a `workflow_dispatch` trigger), or put `continue-on-error: true` on the scan for the first days.
 4. **Change the required check** to `ci / Result` once it has passed there. While a repo still requires an old name, its pull requests wait for a check that never comes.
 5. **Then remove** the old actions and the tools only they used.
