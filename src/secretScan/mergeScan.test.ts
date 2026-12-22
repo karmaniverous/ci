@@ -48,15 +48,16 @@ const slipIn = async (
     ...([root, 'commit-tree', '-m', 'side', '-p', parent] as const),
     `${parent}^{tree}`,
   );
-  const entries = await Promise.all(
-    Object.entries(files).map(async ([name, text]) => {
-      const id = await runOrThrow('git', ['hash-object', '-w', '--stdin'], {
-        cwd: root,
-        input: text,
-      });
-      return `${mode} ${id}\t${name}\0`;
-    }),
-  );
+  const entries: string[] = [];
+  // One at a time: on Windows, two git processes that write the same object
+  // at once can fail.
+  for (const [name, text] of Object.entries(files)) {
+    const id = await runOrThrow('git', ['hash-object', '-w', '--stdin'], {
+      cwd: root,
+      input: text,
+    });
+    entries.push(`${mode} ${id}\t${name}\0`);
+  }
   await runOrThrow('git', ['update-index', '-z', '--index-info'], {
     cwd: root,
     encoding: 'latin1',
