@@ -23,7 +23,7 @@ The [README](https://github.com/karmaniverous/ci#readme) describes the workflow.
 
 - Add every branch you keep, such as `dev`, to `on.push.branches`. A pull request runs whatever its base branch is.
 
-**Use the actions** in a workflow of your own when you need something the workflow has no input for: a job of your own that `Result` must wait for, another permission, a sign-in before the checks, or a published package that [depends on a private one](#private-packages). An organization with several such repos keeps that workflow in one repo, as `on: workflow_call`, and its repos call it as they would this one.
+**Use the actions** in a workflow of your own when you need something the workflow has no input for: a job of your own that `Result` must wait for, another permission, or a sign-in before the checks. An organization with several such repos keeps that workflow in one repo, as `on: workflow_call`, and its repos call it as they would this one.
 
 A repo can do both: call the workflow for its checks, and have a [deploy workflow](#a-deploy-workflow) of its own.
 
@@ -57,7 +57,7 @@ All of them run on `ubuntu-latest` and `windows-latest`. Refer to one as `karman
 | [`ci-secret-scan`](../.github/actions/ci-secret-scan/action.yml) | checkout with `fetch-depth: 0` | `contents: read` |  | `verified`, `unverified` |
 | [`ci-npm-audit`](../.github/actions/ci-npm-audit/action.yml) | checkout | `contents: read` |  |  |
 | [`ci-setup`](../.github/actions/ci-setup/action.yml) | checkout | `contents: read`, and `packages: read` to install from GitHub Packages | `node-version` |  |
-| [`ci-pack`](../.github/actions/ci-pack/action.yml) | `ci-setup`, the build | none of its own |  |  |
+| [`ci-pack`](../.github/actions/ci-pack/action.yml) | `ci-setup`, the build | none of its own, or `packages: read` to install from GitHub Packages |  |  |
 | [`ci-docs`](../.github/actions/ci-docs/action.yml) | `ci-setup` | none of its own | `script` |  |
 | [`ci-result`](../.github/actions/ci-result/action.yml) | every other job | none | `needs`, `planned` |  |
 | [`ci-environment`](../.github/actions/ci-environment/action.yml) | nothing | none | `environments` | `branch`, `environment`, `deploy` |
@@ -173,9 +173,10 @@ jobs:
       # Your own sign-in or services go here.
       - run: ${{ needs.detect.outputs.package-script }}
         shell: bash
-      # Private registry settings for the pack check go here.
       - if: matrix.pack
         uses: karmaniverous/ci/.github/actions/ci-pack@v1
+        with:
+          token: ${{ secrets.READ_PACKAGES_TOKEN || github.token }}
 
   result:
     name: Result
@@ -237,21 +238,9 @@ jobs:
 
 The second line is for local use, and can stay: in CI `ci-setup`'s token outranks it. The run's own token, the default, reads a package when the job has `packages: read` and the package's settings ("Manage Actions access") give the repo access. For any other, pass a secret: a classic personal access token with only `read:packages`, since GitHub Packages takes no fine-grained one. Add it to Dependabot's secrets too. A pull request from a fork gets no secrets.
 
-**The pack check.** `repo-tools pack-check` installs each tarball in a scratch folder outside the repo, where the repo's `.npmrc` doesn't apply and `ci-setup`'s token is gone. If a package you publish depends on a private one, put the registry and a token in the job's user-level npm config right before `ci-pack`, and not earlier, since every later step can read them:
+**The pack check.** `repo-tools pack-check` installs each tarball in a scratch folder. If a package you publish depends on a private one, that install needs the registry and a token too. `ci-pack` gives it a `token` as `ci-setup` does, and `repo-tools` 0.2.0 or later passes on the registry lines of the root `.npmrc`. An older one doesn't. The packages under test run in the same step, so they can read the token: give it nothing but `read:packages`.
 
-```yaml
-- if: matrix.pack
-  shell: bash
-  env:
-    TOKEN: ${{ secrets.READ_PACKAGES_TOKEN || github.token }}
-  run: |
-    npm config set --location=user "@acme:registry=https://npm.pkg.github.com"
-    npm config set --location=user "//npm.pkg.github.com/:_authToken=$TOKEN"
-- if: matrix.pack
-  uses: karmaniverous/ci/.github/actions/ci-pack@v1
-```
-
-This repo's reusable workflow has no such step, so a repo that needs it needs a workflow of its own, as above. A package that isn't published isn't packed, and private dependencies are no trouble there.
+For a registry other than GitHub Packages, let the `.npmrc` name a variable, such as `//npm.acme.dev/:_authToken=${ACME_NPM_TOKEN}`, and set it in the job's `env`: both installs read it, and so does everything else in the job.
 
 **The audit** asks npm's public registry, which has no advisories for private packages. Their names and versions are part of what it asks.
 

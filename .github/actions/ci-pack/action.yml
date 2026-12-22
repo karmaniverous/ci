@@ -2,6 +2,10 @@ name: ci-pack
 description: Checks the tarball of every package the repo publishes, with the repo's own repo-tools. Run ci-setup and the build first.
 
 inputs:
+  token:
+    description: The token that reads GitHub Packages, for a published package that depends on a private one. The pack check gets it only when the repo's .npmrc names npm.pkg.github.com.
+    required: false
+    default: ${{ github.token }}
   working-directory:
     description: The repo root, relative to the workspace.
     required: false
@@ -13,5 +17,8 @@ runs:
     - name: Pack check
       shell: bash
       working-directory: ${{ inputs.working-directory }}
-      # --no: only the installed repo-tools, never a package fetched by name.
-      run: npm exec --no -- repo-tools pack-check
+      env:
+        TOKEN: ${{ inputs.token }}
+      # The installed repo-tools, and not through npm exec, whose sh would
+      # drop the token.
+      run: bash "$GITHUB_ACTION_PATH/../ci-setup/with-packages-token.sh" node_modules/.bin/repo-tools pack-check

@@ -29,15 +29,4 @@ runs:
       working-directory: ${{ inputs.working-directory }}
       env:
         TOKEN: ${{ inputs.token }}
-      run: |
-        token=$TOKEN
-        unset TOKEN
-        if [ -f .npmrc ] && grep -qF npm.pkg.github.com .npmrc; then
-          # npm puts a setting from the environment before the repo's .npmrc,
-          # which may hold a token line of its own for local use. On Linux, sh
-          # drops a variable with such a name, so an npm command inside an
-          # install script gets no token.
-          env "npm_config_//npm.pkg.github.com/:_authToken=$token" npm ci
-        else
-          npm ci
-        fi
+      run: bash "$GITHUB_ACTION_PATH/with-packages-token.sh" npm ci
