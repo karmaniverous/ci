@@ -1,32 +1,17 @@
-import { chmod, readFile } from 'node:fs/promises';
+import { chmod, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { git, useGitRepos } from '../testing/gitRepo.ts';
 import { useTempRepos } from '../testing/tempRepo.ts';
-import { runOrThrow } from '../tools/run.ts';
 import { defaultExcludes, excludePatterns } from './excludes.ts';
+import { extractMerges } from './mergeScan.ts';
 import { scanSecrets } from './scan.ts';
 
 const tempRepo = useTempRepos();
 
-const git = (cwd: string, ...args: string[]) =>
-  runOrThrow(
-    'git',
-    [
-      ...['-c', 'user.name=ci', '-c', 'user.email=ci@example.invalid'],
-      ...['-c', 'core.hooksPath=', ...args],
-    ],
-    { cwd },
-  );
-
-const gitRepo = async (files = {}) => {
-  const root = await tempRepo({ 'a.txt': 'a', ...files });
-  await git(root, 'init');
-  await git(root, 'add', '.');
-  await git(root, 'commit', '-m', 'one');
-  return root;
-};
+const gitRepo = useGitRepos(tempRepo);
 
 const options = async (root: string) => ({
   command: 'no-such-scanner',
@@ -64,6 +49,32 @@ describe('scanSecrets', () => {
       return { command, args: join(dir, 'args') };
     };
 
+    it("reports what a merge added under the merge's commit", async () => {
+      const root = await gitRepo();
+      const base = await git(root, 'rev-parse', 'HEAD');
+      await git(root, 'checkout', '-b', 'side');
+      await git(root, 'commit', '--allow-empty', '-m', 'side');
+      await git(root, 'checkout', '-b', 'other', base);
+      await git(root, 'merge', '--no-ff', '--no-commit', 'side');
+      await writeFile(join(root, 'slipped.txt'), 'x');
+      await git(root, 'add', '.');
+      await git(root, 'commit', '-m', 'merge');
+      const result = JSON.stringify({
+        DetectorName: 'Test',
+        Verified: true,
+        SourceMetadata: { Data: { Filesystem: { file: 'slipped.txt' } } },
+      });
+      const { command } = await scanner(
+        `[ "$1" = filesystem ] && [ "$(ls)" = slipped.txt ] && echo '${result}'; exit 0`,
+      );
+      expect(await scanSecrets({ ...(await options(root)), command })).toEqual([
+        expect.objectContaining({
+          file: 'slipped.txt',
+          commit: await git(root, 'rev-parse', 'HEAD'),
+        }),
+      ]);
+    });
+
     it('passes the range and the excludes', async () => {
       const root = await gitRepo({ '.trufflehog-exclude': '^fixtures/\n' });
       const { command, args } = await scanner(
@@ -99,6 +110,75 @@ describe('scanSecrets', () => {
         scanSecrets({ ...(await options(await gitRepo())), command }),
       ).rejects.toThrow('TruffleHog exited 1: broken');
     });
+  });
+});
+
+describe('extractMerges', () => {
+  /** A repo whose merge resolves a conflict, adds a file and drops one; resolves to its root and the commit before the branch. */
+  const merged = async () => {
+    const root = await gitRepo({ 'gone.txt': 'x' });
+    const base = await git(root, 'rev-parse', 'HEAD');
+    const write = (file: string, text: string) =>
+      writeFile(join(root, file), text);
+    await git(root, 'checkout', '-b', 'topic');
+    await write('a.txt', 'topic');
+    await write('topic.txt', 'topic');
+    await git(root, 'add', '.');
+    await git(root, 'commit', '-m', 'topic');
+    await git(root, 'checkout', '-b', 'other', base);
+    await write('a.txt', 'other');
+    await git(root, 'commit', '-a', '-m', 'other');
+    await expect(git(root, 'merge', 'topic')).rejects.toThrow('exited 1');
+    await write('a.txt', 'resolved');
+    await write(':(odd) name.txt', 'slipped in');
+    await git(root, 'rm', 'gone.txt');
+    await git(root, 'add', '.');
+    await git(root, 'commit', '-m', 'merge');
+    return { root, base };
+  };
+
+  it.each(['its base', 'the full history'])(
+    'writes out what a merge changed itself, from %s',
+    async (from) => {
+      const { root, base } = await merged();
+      const [content, ...rest] = await extractMerges(
+        root,
+        from === 'its base' ? base : '',
+        await tempRepo(),
+      );
+      expect(rest).toEqual([]);
+      expect(content.commit).toBe(await git(root, 'rev-parse', 'HEAD'));
+      expect((await readdir(content.dir)).sort()).toEqual([
+        ':(odd) name.txt',
+        'a.txt',
+      ]);
+      expect(await readFile(join(content.dir, 'a.txt'), 'utf8')).toBe(
+        'resolved',
+      );
+      expect(await git(root, 'status', '--porcelain')).toBe('');
+    },
+  );
+
+  it('finds nothing in a clean merge, or one before the base', async () => {
+    const { root } = await merged();
+    const base = await git(root, 'rev-parse', 'HEAD');
+    await git(root, 'checkout', '-b', 'side');
+    await git(root, 'commit', '--allow-empty', '-m', 'side');
+    await git(root, 'checkout', 'other');
+    await git(root, 'merge', '--no-ff', 'side', '-m', 'clean');
+    expect(await extractMerges(root, base, await tempRepo())).toEqual([]);
+  });
+
+  it('finds nothing in a merge that only deletes', async () => {
+    const root = await gitRepo({ 'gone.txt': 'x' });
+    const base = await git(root, 'rev-parse', 'HEAD');
+    await git(root, 'checkout', '-b', 'side');
+    await git(root, 'commit', '--allow-empty', '-m', 'side');
+    await git(root, 'checkout', '-b', 'other', base);
+    await git(root, 'merge', '--no-ff', '--no-commit', 'side');
+    await git(root, 'rm', 'gone.txt');
+    await git(root, 'commit', '-m', 'merge');
+    expect(await extractMerges(root, base, await tempRepo())).toEqual([]);
   });
 });
 

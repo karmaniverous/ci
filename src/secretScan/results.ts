@@ -9,46 +9,66 @@ import { z } from 'zod';
 import { parseJsonOrThrow } from '../actions/parseOrThrow.ts';
 import type { Finding } from '../actions/report.ts';
 
-const resultSchema = z
-  .object({
-    DetectorName: z.string(),
-    Verified: z.boolean(),
-    VerificationError: z.string().optional(),
-    SourceMetadata: z.object({
-      Data: z.object({
-        Git: z.object({
-          commit: z.string(),
-          file: z.string().default(''),
-          line: z.number().optional(),
-        }),
-      }),
-    }),
-  })
-  .transform((r) => ({
-    detector: r.DetectorName,
-    verified: r.Verified,
-    verificationFailed: (r.VerificationError ?? '') !== '',
-    ...r.SourceMetadata.Data.Git,
-  }));
+const placeSchema = z.object({
+  file: z.string().default(''),
+  line: z.number().optional(),
+});
+
+const resultSchema = z.object({
+  DetectorName: z.string(),
+  Verified: z.boolean(),
+  VerificationError: z.string().optional(),
+  SourceMetadata: z.object({
+    Data: z.union([
+      z.object({ Git: placeSchema.extend({ commit: z.string() }) }),
+      z.object({ Filesystem: placeSchema }),
+    ]),
+  }),
+});
 
 /** One secret TruffleHog found: where it is and whether it works, never the secret itself. */
-export type SecretResult = z.infer<typeof resultSchema>;
+export interface SecretResult {
+  /** The kind of secret. */
+  detector: string;
+  /** Whether its provider confirmed that it works. */
+  verified: boolean;
+  /** Whether the provider could not be asked. */
+  verificationFailed: boolean;
+  /** The commit it is in. */
+  commit: string;
+  /** The file it is in, relative to the repo root; empty when it is in none, such as a commit message. */
+  file: string;
+  /** The line, from 1. */
+  line?: number | undefined;
+}
 
 /**
  * Parse TruffleHog's `--json` output: one result per line.
  *
  * @param stdout - Its standard output.
+ * @param commit - The commit whose files were scanned, for a scan of files rather than history.
  * @returns The results.
  * @throws Error naming the line number, and nothing of the line, when one is not a result.
  */
-export const parseResults = (stdout: string): SecretResult[] =>
+export const parseResults = (stdout: string, commit = ''): SecretResult[] =>
   stdout
     .split('\n')
     .map((text, i) => ({ text: text.trim(), line: i + 1 }))
     .filter(({ text }) => text !== '')
     .map(({ text, line }) => {
       try {
-        return parseJsonOrThrow(resultSchema, text, 'result');
+        const {
+          DetectorName: detector,
+          Verified: verified,
+          VerificationError: failure = '',
+          SourceMetadata: { Data: data },
+        } = parseJsonOrThrow(resultSchema, text, 'result');
+        return {
+          detector,
+          verified,
+          verificationFailed: failure !== '',
+          ...('Git' in data ? data.Git : { ...data.Filesystem, commit }),
+        };
       } catch {
         // The cause could quote the line, and the line holds the secret.
         throw new Error(

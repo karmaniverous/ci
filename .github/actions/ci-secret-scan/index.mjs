@@ -7,9 +7,9 @@ var __export = (target, all) => {
 };
 
 // src/secretScan/index.ts
-import { mkdtemp, rm as rm2 } from "node:fs/promises";
+import { mkdtemp as mkdtemp2, rm as rm2 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join as join5 } from "node:path";
+import { join as join6, resolve as resolve3 } from "node:path";
 
 // node_modules/@actions/core/lib/core.js
 var core_exports = {};
@@ -158,11 +158,11 @@ var refuse = () => {
 // node_modules/@actions/core/lib/oidc-utils.js
 var __awaiter = function(thisArg, _arguments, P, generator) {
   function adopt(value) {
-    return value instanceof P ? value : new P(function(resolve3) {
-      resolve3(value);
+    return value instanceof P ? value : new P(function(resolve4) {
+      resolve4(value);
     });
   }
-  return new (P || (P = Promise))(function(resolve3, reject) {
+  return new (P || (P = Promise))(function(resolve4, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -178,7 +178,7 @@ var __awaiter = function(thisArg, _arguments, P, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -247,11 +247,11 @@ import { EOL as EOL3 } from "os";
 import { constants, promises } from "fs";
 var __awaiter2 = function(thisArg, _arguments, P, generator) {
   function adopt(value) {
-    return value instanceof P ? value : new P(function(resolve3) {
-      resolve3(value);
+    return value instanceof P ? value : new P(function(resolve4) {
+      resolve4(value);
     });
   }
-  return new (P || (P = Promise))(function(resolve3, reject) {
+  return new (P || (P = Promise))(function(resolve4, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -267,7 +267,7 @@ var __awaiter2 = function(thisArg, _arguments, P, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -569,11 +569,11 @@ import * as fs2 from "fs";
 import * as path2 from "path";
 var __awaiter3 = function(thisArg, _arguments, P, generator) {
   function adopt(value) {
-    return value instanceof P ? value : new P(function(resolve3) {
-      resolve3(value);
+    return value instanceof P ? value : new P(function(resolve4) {
+      resolve4(value);
     });
   }
-  return new (P || (P = Promise))(function(resolve3, reject) {
+  return new (P || (P = Promise))(function(resolve4, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -589,7 +589,7 @@ var __awaiter3 = function(thisArg, _arguments, P, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -693,11 +693,11 @@ function isUnixExecutable(stats) {
 // node_modules/@actions/io/lib/io.js
 var __awaiter4 = function(thisArg, _arguments, P, generator) {
   function adopt(value) {
-    return value instanceof P ? value : new P(function(resolve3) {
-      resolve3(value);
+    return value instanceof P ? value : new P(function(resolve4) {
+      resolve4(value);
     });
   }
-  return new (P || (P = Promise))(function(resolve3, reject) {
+  return new (P || (P = Promise))(function(resolve4, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -713,7 +713,7 @@ var __awaiter4 = function(thisArg, _arguments, P, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -787,11 +787,11 @@ function findInPath(tool) {
 import { setTimeout } from "timers";
 var __awaiter5 = function(thisArg, _arguments, P, generator) {
   function adopt(value) {
-    return value instanceof P ? value : new P(function(resolve3) {
-      resolve3(value);
+    return value instanceof P ? value : new P(function(resolve4) {
+      resolve4(value);
     });
   }
-  return new (P || (P = Promise))(function(resolve3, reject) {
+  return new (P || (P = Promise))(function(resolve4, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -807,7 +807,7 @@ var __awaiter5 = function(thisArg, _arguments, P, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -1026,7 +1026,7 @@ var ToolRunner = class extends events.EventEmitter {
         this.toolPath = path4.resolve(process.cwd(), this.options.cwd || process.cwd(), this.toolPath);
       }
       this.toolPath = yield which(this.toolPath, true);
-      return new Promise((resolve3, reject) => __awaiter5(this, void 0, void 0, function* () {
+      return new Promise((resolve4, reject) => __awaiter5(this, void 0, void 0, function* () {
         this._debug(`exec tool: ${this.toolPath}`);
         this._debug("arguments:");
         for (const arg of this.args) {
@@ -1109,7 +1109,7 @@ var ToolRunner = class extends events.EventEmitter {
           if (error63) {
             reject(error63);
           } else {
-            resolve3(exitCode);
+            resolve4(exitCode);
           }
         });
         if (this.options.input) {
@@ -1232,11 +1232,11 @@ var ExecState = class _ExecState extends events.EventEmitter {
 // node_modules/@actions/exec/lib/exec.js
 var __awaiter6 = function(thisArg, _arguments, P, generator) {
   function adopt(value) {
-    return value instanceof P ? value : new P(function(resolve3) {
-      resolve3(value);
+    return value instanceof P ? value : new P(function(resolve4) {
+      resolve4(value);
     });
   }
-  return new (P || (P = Promise))(function(resolve3, reject) {
+  return new (P || (P = Promise))(function(resolve4, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -1252,7 +1252,7 @@ var __awaiter6 = function(thisArg, _arguments, P, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -1305,11 +1305,11 @@ function getExecOutput(commandLine, args, options) {
 // node_modules/@actions/core/lib/platform.js
 var __awaiter7 = function(thisArg, _arguments, P, generator) {
   function adopt(value) {
-    return value instanceof P ? value : new P(function(resolve3) {
-      resolve3(value);
+    return value instanceof P ? value : new P(function(resolve4) {
+      resolve4(value);
     });
   }
-  return new (P || (P = Promise))(function(resolve3, reject) {
+  return new (P || (P = Promise))(function(resolve4, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -1325,7 +1325,7 @@ var __awaiter7 = function(thisArg, _arguments, P, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -1384,11 +1384,11 @@ function getDetails() {
 // node_modules/@actions/core/lib/core.js
 var __awaiter8 = function(thisArg, _arguments, P, generator) {
   function adopt(value) {
-    return value instanceof P ? value : new P(function(resolve3) {
-      resolve3(value);
+    return value instanceof P ? value : new P(function(resolve4) {
+      resolve4(value);
     });
   }
-  return new (P || (P = Promise))(function(resolve3, reject) {
+  return new (P || (P = Promise))(function(resolve4, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -1404,7 +1404,7 @@ var __awaiter8 = function(thisArg, _arguments, P, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve3(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -1530,6 +1530,16 @@ function getIDToken(aud) {
   });
 }
 
+// src/actions/log.ts
+import { randomUUID as randomUUID2 } from "node:crypto";
+import { EOL as EOL6 } from "node:os";
+var log = (text) => {
+  const token = randomUUID2();
+  process.stdout.write(
+    [`::stop-commands::${token}`, text, `::${token}::`, ""].join(EOL6)
+  );
+};
+
 // src/actions/report.ts
 var hasErrors = (findings) => findings.some((f) => f.level === "error");
 var report = (findings) => {
@@ -1561,9 +1571,22 @@ import { createHash } from "node:crypto";
 import { mkdir as mkdir2, writeFile as writeFile2 } from "node:fs/promises";
 import { join as join3 } from "node:path";
 
+// src/tools/retry.ts
+import { setTimeout as setTimeout2 } from "node:timers/promises";
+var retry = async (step, { delays = [2e3, 1e4], log: log2 } = {}) => {
+  for (const delay of delays)
+    try {
+      return await step();
+    } catch (error63) {
+      log2?.(`${messageOf(error63)}; trying again`);
+      await setTimeout2(delay);
+    }
+  return step();
+};
+
 // src/tools/run.ts
 import { spawn as spawn2 } from "node:child_process";
-var run = (command, args = [], options = {}) => new Promise((resolve3, reject) => {
+var run = (command, args = [], options = {}) => new Promise((resolve4, reject) => {
   const child2 = spawn2(command, args, {
     ...options,
     stdio: ["ignore", "pipe", "pipe"]
@@ -1579,7 +1602,7 @@ var run = (command, args = [], options = {}) => new Promise((resolve3, reject) =
     reject(new Error(`Cannot run ${command}`, { cause: error63 }));
   });
   child2.on("close", (code) => {
-    resolve3({ code, ...output2 });
+    resolve4({ code, ...output2 });
   });
 });
 var runOrThrow = async (command, args = [], options = {}) => {
@@ -1597,12 +1620,13 @@ var publishedChecksum = (checksums, file2) => checksums.split(/\r?\n/).map((line
 var installTool = async ({ name, version: version2, repo, archives }, {
   into,
   platform: platform2 = `${process.platform}-${process.arch}`,
-  download = (from) => fetch(from)
+  download = (from) => fetch(from),
+  retries
 }) => {
   const archive = archives[platform2];
   if (archive === void 0)
     throw new Error(`No ${name} archive for ${platform2}`);
-  const get = async (file3) => {
+  const get = (file3) => retry(async () => {
     const url2 = `https://github.com/${repo}/releases/download/v${version2}/${file3}`;
     const response = await download(url2);
     if (!response.ok)
@@ -1610,7 +1634,7 @@ var installTool = async ({ name, version: version2, repo, archives }, {
         `Cannot download ${url2}: HTTP ${String(response.status)}`
       );
     return Buffer.from(await response.arrayBuffer());
-  };
+  }, retries);
   const file2 = `${name}_${version2}_${archive}`;
   const checksums = await get(`${name}_${version2}_checksums.txt`);
   const expected = publishedChecksum(checksums.toString("utf8"), file2);
@@ -6708,7 +6732,7 @@ var recursive = /* @__PURE__ */ new WeakMap();
 var NONE = 0;
 var ASSUMED = 1;
 var PROVEN = 2;
-function isRecursive(inst, stack, resolve3) {
+function isRecursive(inst, stack, resolve4) {
   const cached2 = recursive.get(inst);
   if (cached2 !== void 0)
     return cached2 ? PROVEN : NONE;
@@ -6718,7 +6742,7 @@ function isRecursive(inst, stack, resolve3) {
   let result = NONE;
   const check2 = (child2) => {
     if (result !== PROVEN && child2?._zod) {
-      const answer = isRecursive(child2, stack, resolve3);
+      const answer = isRecursive(child2, stack, resolve4);
       if (answer > result)
         result = answer;
     }
@@ -6729,7 +6753,7 @@ function isRecursive(inst, stack, resolve3) {
       const desc = Object.getOwnPropertyDescriptor(sh, key);
       if (spread && !desc.enumerable)
         continue;
-      const child2 = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve3) : NONE;
+      const child2 = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve4) : NONE;
       if (child2 > answer)
         answer = child2;
     }
@@ -6793,7 +6817,7 @@ function isRecursive(inst, stack, resolve3) {
       break;
     // `$ZodLazy` caches its inner on the def, so a resolved edge is followed exactly
     case "lazy": {
-      const inner = def._cachedInner ?? (resolve3 ? inst._zod.innerType : void 0);
+      const inner = def._cachedInner ?? (resolve4 ? inst._zod.innerType : void 0);
       merge2(inner ? isRecursive(inner, stack, false) : ASSUMED);
       break;
     }
@@ -21376,28 +21400,35 @@ var parseJsonOrThrow = (schema, text, where) => {
 };
 
 // src/secretScan/results.ts
+var placeSchema = external_exports.object({
+  file: external_exports.string().default(""),
+  line: external_exports.number().optional()
+});
 var resultSchema = external_exports.object({
   DetectorName: external_exports.string(),
   Verified: external_exports.boolean(),
   VerificationError: external_exports.string().optional(),
   SourceMetadata: external_exports.object({
-    Data: external_exports.object({
-      Git: external_exports.object({
-        commit: external_exports.string(),
-        file: external_exports.string().default(""),
-        line: external_exports.number().optional()
-      })
-    })
+    Data: external_exports.union([
+      external_exports.object({ Git: placeSchema.extend({ commit: external_exports.string() }) }),
+      external_exports.object({ Filesystem: placeSchema })
+    ])
   })
-}).transform((r) => ({
-  detector: r.DetectorName,
-  verified: r.Verified,
-  verificationFailed: (r.VerificationError ?? "") !== "",
-  ...r.SourceMetadata.Data.Git
-}));
-var parseResults = (stdout) => stdout.split("\n").map((text, i) => ({ text: text.trim(), line: i + 1 })).filter(({ text }) => text !== "").map(({ text, line }) => {
+});
+var parseResults = (stdout, commit = "") => stdout.split("\n").map((text, i) => ({ text: text.trim(), line: i + 1 })).filter(({ text }) => text !== "").map(({ text, line }) => {
   try {
-    return parseJsonOrThrow(resultSchema, text, "result");
+    const {
+      DetectorName: detector,
+      Verified: verified,
+      VerificationError: failure2 = "",
+      SourceMetadata: { Data: data }
+    } = parseJsonOrThrow(resultSchema, text, "result");
+    return {
+      detector,
+      verified,
+      verificationFailed: failure2 !== "",
+      ..."Git" in data ? data.Git : { ...data.Filesystem, commit }
+    };
   } catch {
     throw new Error(
       `TruffleHog output line ${String(line)} is not a result this action can read`
@@ -21436,7 +21467,7 @@ var secretFindings = (results) => {
 
 // src/secretScan/scan.ts
 import { writeFile as writeFile3 } from "node:fs/promises";
-import { join as join4, resolve as resolve2 } from "node:path";
+import { join as join5, resolve as resolve2 } from "node:path";
 
 // src/secretScan/excludes.ts
 import { existsSync as existsSync2 } from "node:fs";
@@ -21450,6 +21481,49 @@ var excludePatterns = async (file2) => {
   return [...defaultExcludes, ...own2];
 };
 
+// src/secretScan/mergeScan.ts
+import { mkdir as mkdir3, mkdtemp } from "node:fs/promises";
+import { join as join4 } from "node:path";
+var splitNul = (text) => text.split("\0").filter((s) => s !== "");
+var batchSize = 50;
+var extractMerges = async (root, base, scratch) => {
+  const git = (args, env) => runOrThrow("git", args, { cwd: root, env: { ...process.env, ...env } });
+  const range = base === "" ? ["--all", "HEAD"] : [`${base}..HEAD`];
+  const merges = await git(["rev-list", "--merges", ...range]);
+  const found = [];
+  for (const commit of merges.split("\n").filter((c) => c !== "")) {
+    const changed = splitNul(
+      await git([
+        ...["diff-tree", "-r", "-c", "-z", "--name-only"],
+        ...["--no-commit-id", commit]
+      ])
+    );
+    if (changed.length === 0) continue;
+    const kept = new Set(
+      splitNul(await git(["ls-tree", "-r", "-z", "--name-only", commit]))
+    );
+    const paths = changed.filter((path6) => kept.has(path6));
+    if (paths.length === 0) continue;
+    const own2 = await mkdtemp(join4(scratch, "merge-"));
+    const dir = join4(own2, "files");
+    await mkdir3(dir);
+    const env = { GIT_INDEX_FILE: join4(own2, "index") };
+    await git(["read-tree", commit], env);
+    for (let i = 0; i < paths.length; i += batchSize)
+      await git(
+        [
+          // A link is written as a file holding its target, never followed.
+          ...["-c", "core.symlinks=false", "checkout-index"],
+          ...[`--prefix=${dir.replaceAll("\\", "/")}/`, "--"],
+          ...paths.slice(i, i + batchSize)
+        ],
+        env
+      );
+    found.push({ commit, dir });
+  }
+  return found;
+};
+
 // src/secretScan/scan.ts
 var hasCommit = async (cwd, sha) => (await run("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd })).code === 0;
 var scanSecrets = async ({
@@ -21459,7 +21533,7 @@ var scanSecrets = async ({
   excludeFile,
   scratch,
   extraArgs = [],
-  log
+  log: log2
 }) => {
   const shallow = await runOrThrow(
     "git",
@@ -21473,52 +21547,71 @@ var scanSecrets = async ({
   if (base !== "" && !await hasCommit(root, base))
     throw new Error(`The base commit ${base} is not in the checkout`);
   const patterns = await excludePatterns(resolve2(root, excludeFile));
-  const excludes = join4(scratch, "trufflehog-excludes.txt");
+  const excludes = join5(resolve2(scratch), "trufflehog-excludes.txt");
   await writeFile3(excludes, `${patterns.join("\n")}
 `);
-  log?.(
+  log2?.(
     `Scanning ${base === "" ? "the full history" : `${base}..HEAD`}, excluding ${patterns.join(" ")}`
   );
-  const { code, stdout, stderr } = await run(
-    command,
+  const trufflehog2 = async (source, cwd, commit) => {
+    const { code, stdout, stderr } = await run(
+      command,
+      [
+        ...source,
+        "--json",
+        "--no-update",
+        "--results=verified,unverified,unknown",
+        "--fail-on-scan-errors",
+        `--exclude-paths=${excludes}`,
+        ...extraArgs
+      ],
+      { cwd }
+    );
+    if (code !== 0)
+      throw new Error(`TruffleHog exited ${String(code)}: ${stderr.trim()}`);
+    return parseResults(stdout, commit);
+  };
+  const results = await trufflehog2(
     [
-      "git",
-      "file://.",
-      "--json",
-      "--no-update",
-      "--results=verified,unverified,unknown",
-      "--fail-on-scan-errors",
-      `--exclude-paths=${excludes}`,
-      ...base === "" ? [] : [`--since-commit=${base}`, "--branch=HEAD"],
-      ...extraArgs
+      ...["git", "file://."],
+      ...base === "" ? [] : [`--since-commit=${base}`, "--branch=HEAD"]
     ],
-    { cwd: root }
+    root
   );
-  if (code !== 0)
-    throw new Error(`TruffleHog exited ${String(code)}: ${stderr.trim()}`);
-  return parseResults(stdout);
+  for (const { commit, dir } of await extractMerges(root, base, scratch))
+    results.push(...await trufflehog2(["filesystem", "."], dir, commit));
+  return results;
 };
 
 // src/secretScan/index.ts
 await runAction(async () => {
-  const scratch = await mkdtemp(
-    join5(process.env.RUNNER_TEMP ?? tmpdir(), "ci-secret-scan-")
+  const scratch = await mkdtemp2(
+    join6(process.env.RUNNER_TEMP ?? tmpdir(), "ci-secret-scan-")
   );
   try {
+    const root = getInput("working-directory") || ".";
+    const config2 = getInput("config-file");
     const results = await scanSecrets({
-      command: await installTool(trufflehog, { into: scratch }),
-      root: getInput("working-directory") || ".",
+      command: await installTool(trufflehog, {
+        into: scratch,
+        retries: { log }
+      }),
+      root,
       base: getInput("base"),
       excludeFile: getInput("exclude-file"),
       scratch,
-      log: info
+      extraArgs: config2 === "" ? [] : [`--config=${resolve3(root, config2)}`],
+      log
     });
-    for (const r of results)
-      info(`${r.verified ? "live" : "possible"}: ${describeResult(r)}`);
     report(secretFindings(results));
     const verified = results.filter((r) => r.verified).length;
-    info(
-      `${String(verified)} live secret(s), ${String(results.length - verified)} possible`
+    log(
+      [
+        ...results.map(
+          (r) => `${r.verified ? "live" : "possible"}: ${describeResult(r)}`
+        ),
+        `${String(verified)} live secret(s), ${String(results.length - verified)} possible`
+      ].join("\n")
     );
     setOutput("verified", verified);
     setOutput("unverified", results.length - verified);

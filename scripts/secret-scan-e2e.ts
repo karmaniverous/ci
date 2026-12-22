@@ -1,8 +1,8 @@
 /**
  * Proves the secret scan end to end, with the real TruffleHog and no real
- * secret: a scratch repo holds two made-up tokens, a custom detector finds
- * them, and a local server stands in for the provider, accepting one and
- * refusing the other. Writes only to a temp directory, which it removes.
+ * secret: a scratch repo holds made-up tokens, a custom detector finds
+ * them, and a local server stands in for the provider, accepting the
+ * live ones and refusing the dead one. Writes only to a temp directory, which it removes.
  *
  * @module
  */
@@ -10,12 +10,14 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { scanSecrets } from '../src/secretScan/scan.ts';
 import { trufflehog } from '../src/tools/pins.ts';
-import { runOrThrow } from '../src/tools/run.ts';
+import { run, runOrThrow } from '../src/tools/run.ts';
 import { toolPath } from './tool.ts';
+
+const bundle = resolve('.github/actions/ci-secret-scan/index.mjs');
 
 const token = (state: 'live' | 'dead') => `citest_${state}${'0'.repeat(12)}`;
 
@@ -58,6 +60,13 @@ try {
   const live = await commit('live.txt', token('live'));
   await commit('dead.txt', token('dead'));
   await git('rm', 'live.txt');
+  await commit('.gitignore', '');
+  const beforeMerge = await git('rev-parse', 'HEAD');
+  await git('checkout', '-b', 'topic');
+  await commit('topic.txt', 'topic');
+  await git('checkout', '-b', 'merger', beforeMerge);
+  await git('merge', '--no-ff', '--no-commit', 'topic');
+  await commit('merged.txt', token('live'));
 
   const config = join(scratch, 'detectors.yml');
   await writeFile(
@@ -88,10 +97,38 @@ try {
       .map(({ file, verified }) => `${file} ${verified ? 'live' : 'dead'}`)
       .sort();
 
-  assert.deepEqual(await scan(), ['dead.txt dead', 'live.txt live']);
-  assert.deepEqual(await scan(live), ['dead.txt dead']);
-  await writeFile(join(root, '.trufflehog-exclude'), String.raw`^live\.txt$`);
+  assert.deepEqual(await scan(), [
+    'dead.txt dead',
+    'live.txt live',
+    'merged.txt live',
+  ]);
+  assert.deepEqual(await scan(live), ['dead.txt dead', 'merged.txt live']);
+  assert.deepEqual(await scan(beforeMerge), ['merged.txt live']);
+  await writeFile(
+    join(root, '.trufflehog-exclude'),
+    String.raw`^(live|merged)\.txt$`,
+  );
   assert.deepEqual(await scan(), ['dead.txt dead']);
+  await rm(join(root, '.trufflehog-exclude'));
+
+  // The action downloads its own TruffleHog, so it runs only where that works.
+  if (process.env.TRUFFLEHOG_BIN === undefined) {
+    const { code, stdout } = await run(process.execPath, [bundle], {
+      cwd: root,
+      env: {
+        ...process.env,
+        GITHUB_OUTPUT: '',
+        'INPUT_CONFIG-FILE': config,
+        'INPUT_EXCLUDE-FILE': '.trufflehog-exclude',
+      },
+    });
+    assert.equal(code, 1);
+    assert.match(stdout, /^::error file=merged\.txt,line=1::Live secret/m);
+    assert.match(stdout, /^::warning::1 possible secret/m);
+    assert(!stdout.includes('citest_'), 'the log holds a secret');
+    process.stdout.write('ci-secret-scan action: ok\n');
+  }
+
   process.stdout.write('secret scan: ok\n');
 } finally {
   server.close();

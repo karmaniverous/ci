@@ -6,10 +6,11 @@
  */
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import * as core from '@actions/core';
 
+import { log } from '../actions/log.ts';
 import { report } from '../actions/report.ts';
 import { runAction } from '../actions/runAction.ts';
 import { installTool } from '../tools/installTool.ts';
@@ -22,20 +23,29 @@ await runAction(async () => {
     join(process.env.RUNNER_TEMP ?? tmpdir(), 'ci-secret-scan-'),
   );
   try {
+    const root = core.getInput('working-directory') || '.';
+    const config = core.getInput('config-file');
     const results = await scanSecrets({
-      command: await installTool(trufflehog, { into: scratch }),
-      root: core.getInput('working-directory') || '.',
+      command: await installTool(trufflehog, {
+        into: scratch,
+        retries: { log },
+      }),
+      root,
       base: core.getInput('base'),
       excludeFile: core.getInput('exclude-file'),
       scratch,
-      log: core.info,
+      extraArgs: config === '' ? [] : [`--config=${resolve(root, config)}`],
+      log,
     });
-    for (const r of results)
-      core.info(`${r.verified ? 'live' : 'possible'}: ${describeResult(r)}`);
     report(secretFindings(results));
     const verified = results.filter((r) => r.verified).length;
-    core.info(
-      `${String(verified)} live secret(s), ${String(results.length - verified)} possible`,
+    log(
+      [
+        ...results.map(
+          (r) => `${r.verified ? 'live' : 'possible'}: ${describeResult(r)}`,
+        ),
+        `${String(verified)} live secret(s), ${String(results.length - verified)} possible`,
+      ].join('\n'),
     );
     core.setOutput('verified', verified);
     core.setOutput('unverified', results.length - verified);

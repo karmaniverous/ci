@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path';
 
 import { run, runOrThrow } from '../tools/run.ts';
 import { excludePatterns } from './excludes.ts';
+import { extractMerges } from './mergeScan.ts';
 import { parseResults, type SecretResult } from './results.ts';
 
 /** Options for {@link scanSecrets}. */
@@ -24,7 +25,7 @@ export interface ScanOptions {
   excludeFile: string;
   /** Where to write the exclude list. */
   scratch: string;
-  /** More TruffleHog arguments. */
+  /** More TruffleHog arguments, with absolute paths. */
   extraArgs?: readonly string[];
   /** Where progress is reported. */
   log?: (line: string) => void;
@@ -36,7 +37,7 @@ const hasCommit = async (cwd: string, sha: string) =>
 
 /**
  * Scan a repo: from `base` to the checked-out commit, or all the history the
- * checkout holds.
+ * checkout holds, with what each merge commit changed itself.
  *
  * @param options - The repo, the range and the excludes.
  * @returns Every result, verified or not.
@@ -64,28 +65,43 @@ export const scanSecrets = async ({
     throw new Error(`The base commit ${base} is not in the checkout`);
 
   const patterns = await excludePatterns(resolve(root, excludeFile));
-  const excludes = join(scratch, 'trufflehog-excludes.txt');
+  const excludes = join(resolve(scratch), 'trufflehog-excludes.txt');
   await writeFile(excludes, `${patterns.join('\n')}\n`);
   log?.(
     `Scanning ${base === '' ? 'the full history' : `${base}..HEAD`}, excluding ${patterns.join(' ')}`,
   );
 
-  const { code, stdout, stderr } = await run(
-    command,
+  const trufflehog = async (
+    source: readonly string[],
+    cwd: string,
+    commit?: string,
+  ) => {
+    const { code, stdout, stderr } = await run(
+      command,
+      [
+        ...source,
+        '--json',
+        '--no-update',
+        '--results=verified,unverified,unknown',
+        '--fail-on-scan-errors',
+        `--exclude-paths=${excludes}`,
+        ...extraArgs,
+      ],
+      { cwd },
+    );
+    if (code !== 0)
+      throw new Error(`TruffleHog exited ${String(code)}: ${stderr.trim()}`);
+    return parseResults(stdout, commit);
+  };
+
+  const results = await trufflehog(
     [
-      'git',
-      'file://.',
-      '--json',
-      '--no-update',
-      '--results=verified,unverified,unknown',
-      '--fail-on-scan-errors',
-      `--exclude-paths=${excludes}`,
+      ...['git', 'file://.'],
       ...(base === '' ? [] : [`--since-commit=${base}`, '--branch=HEAD']),
-      ...extraArgs,
     ],
-    { cwd: root },
+    root,
   );
-  if (code !== 0)
-    throw new Error(`TruffleHog exited ${String(code)}: ${stderr.trim()}`);
-  return parseResults(stdout);
+  for (const { commit, dir } of await extractMerges(root, base, scratch))
+    results.push(...(await trufflehog(['filesystem', '.'], dir, commit)));
+  return results;
 };

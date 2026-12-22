@@ -35,6 +35,15 @@ describe('parseResults', () => {
     expect(JSON.stringify(results)).not.toContain(secret);
   });
 
+  it('places a result from a scan of files in the commit it is given', () => {
+    const text = line({
+      SourceMetadata: { Data: { Filesystem: { file: 'b.txt', line: 2 } } },
+    });
+    expect(parseResults(text, 'abc')).toEqual([
+      expect.objectContaining({ commit: 'abc', file: 'b.txt', line: 2 }),
+    ]);
+  });
+
   it('never quotes a line it cannot read', () => {
     const broken = `${line()}\n{"Raw":"${secret}"`;
     expect(() => parseResults(broken)).toThrow(
