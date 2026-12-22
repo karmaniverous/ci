@@ -20,16 +20,14 @@ outputs:
     description: The directories of the published packages, as a JSON array.
   node-floor:
     description: The lowest Node version every package's engines.node accepts; empty when none states one.
+  node-version:
+    description: The Node version of the jobs that need only one, .nvmrc's or else the last one Checks tests.
   matrix:
     description: Checks' job matrix as JSON, one entry (os, node) per job.
   extra-checks:
-    description: The extra checks' job matrix as JSON, one entry (name, os, setupCommands, commands) per job.
-  checks:
-    description: false on the weekly schedule, when only Scan runs; otherwise true.
-  docs:
-    description: true when the root package.json has a docs script.
-  publish-docs:
-    description: true when this run also publishes the docs, on a regular release tag.
+    description: The extra checks' job matrix as JSON, one entry (name, os, setup, run) per job; setup and run are Bash scripts.
+  jobs:
+    description: The jobs this run has, as a JSON array of scan, checks, pack, extra-checks, docs and publish-docs.
   deploy:
     description: The deploy target.
   scan-base:

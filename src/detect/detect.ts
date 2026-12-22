@@ -15,14 +15,11 @@ import { z } from 'zod';
 import { messageOf } from '../actions/messageOf.ts';
 import { parseJsonOrThrow, parseOrThrow } from '../actions/parseOrThrow.ts';
 import { type Finding, hasErrors } from '../actions/report.ts';
-import {
-  type CiConfig,
-  ciConfigSchema,
-  type ExtraCheck,
-  type Os,
-} from './config.ts';
+import { type CiConfig, ciConfigSchema, type Os } from './config.ts';
 import { planEvent, type RunEvent } from './event.ts';
+import { type JobId, planJobs } from './jobs.ts';
 import { nodeFloor, nodeVersions, nvmrcVersion } from './nodeVersions.ts';
+import { toScript } from './script.ts';
 import {
   duplicateJobs,
   legacyReferences,
@@ -49,16 +46,14 @@ export interface RunPlan {
   publishable: string[];
   /** The Node floor; empty when no package states one. */
   nodeFloor: string;
+  /** The Node version of the jobs that need only one: `.nvmrc`'s, or else the last one Checks tests. */
+  nodeVersion: string;
   /** Checks' jobs. */
   matrix: Matrix<{ os: Os; node: string }>;
-  /** Extra checks' jobs: one per check and OS. */
-  extraChecks: Matrix<Omit<ExtraCheck, 'os'> & { os: Os }>;
-  /** Whether anything but Scan runs. */
-  checks: boolean;
-  /** Whether the repo has a docs site. */
-  docs: boolean;
-  /** Whether this run publishes it. */
-  publishDocs: boolean;
+  /** Extra checks' jobs: one per check and OS, with its commands as Bash scripts. */
+  extraChecks: Matrix<{ name: string; os: Os; setup: string; run: string }>;
+  /** The jobs that must run, and succeed, for the run to pass. */
+  jobs: JobId[];
   /** The deploy target. */
   deploy: CiConfig['deploy'];
   /** The commit Scan reads from; empty for the full history. */
@@ -149,29 +144,39 @@ export const detect = async ({
     event,
     packages.map((p) => basename(p.dir)),
   );
-  const docs = Object.hasOwn(manifest.scripts ?? {}, 'docs');
+  // The packages repo-tools' pack check covers.
+  const publishable = packages
+    .filter((p) => p.kinds.includes('library'))
+    .map((p) => p.dir);
   return {
     findings,
     plan: {
       detection,
-      // The packages repo-tools' pack check covers.
-      publishable: packages
-        .filter((p) => p.kinds.includes('library'))
-        .map((p) => p.dir),
+      publishable,
       nodeFloor: floor ?? '',
+      nodeVersion: nvmrc ?? versions[versions.length - 1],
       matrix: {
         include: settings.os.flatMap((os) =>
           versions.map((node) => ({ os, node })),
         ),
       },
       extraChecks: {
-        include: settings.extraChecks.flatMap(({ os, ...check }) =>
-          os.map((o) => ({ ...check, os: o })),
+        include: settings.extraChecks.flatMap((check) =>
+          check.os.map((os) => ({
+            name: check.name,
+            os,
+            setup: toScript(check.setupCommands),
+            run: toScript(check.commands),
+          })),
         ),
       },
-      checks,
-      docs,
-      publishDocs: docs && release,
+      jobs: planJobs({
+        checks,
+        publishable: publishable.length > 0,
+        extraChecks: settings.extraChecks.length > 0,
+        docs: Object.hasOwn(manifest.scripts ?? {}, 'docs'),
+        release,
+      }),
       deploy: settings.deploy,
       scanBase,
     },

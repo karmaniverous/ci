@@ -1,0 +1,52 @@
+name: ci-setup
+description: Sets up Node with npm's cache and installs the repo's dependencies with npm ci.
+
+inputs:
+  node-version:
+    description: The Node version, as actions/setup-node takes it.
+    required: true
+  setup:
+    description: A Bash script to run after Node is set up and before the install.
+    required: false
+    default: ''
+  token:
+    description: The token that reads GitHub Packages. The install gets it only when the repo's .npmrc names npm.pkg.github.com, and nothing after the install does.
+    required: false
+    default: ${{ github.token }}
+  working-directory:
+    description: The repo root, relative to the workspace.
+    required: false
+    default: .
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+        cache-dependency-path: |
+          ${{ inputs.working-directory }}/package-lock.json
+          ${{ inputs.working-directory }}/npm-shrinkwrap.json
+    - name: Setup commands
+      if: inputs.setup != ''
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: ${{ inputs.setup }}
+    - name: Install
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        TOKEN: ${{ inputs.token }}
+      run: |
+        token=$TOKEN
+        unset TOKEN
+        if [ -f .npmrc ] && grep -qF npm.pkg.github.com .npmrc; then
+          # npm puts a setting from the environment before the repo's .npmrc,
+          # which may hold a token line of its own for local use. On Linux, sh
+          # drops a variable with such a name, so an npm command inside an
+          # install script gets no token.
+          env "npm_config_//npm.pkg.github.com/:_authToken=$token" npm ci
+        else
+          npm ci
+        fi

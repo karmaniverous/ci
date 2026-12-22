@@ -1,0 +1,14 @@
+name: ci-result
+description: Fails unless every planned job of the run succeeded. Run it in a job with if always(), so that it reports whatever happened.
+
+inputs:
+  needs:
+    description: The needs context, as toJSON(needs).
+    required: true
+  planned:
+    description: The jobs that had to run, ci-detect's jobs output. Empty when Detect made no plan, which fails.
+    required: true
+
+runs:
+  using: node24
+  main: index.mjs

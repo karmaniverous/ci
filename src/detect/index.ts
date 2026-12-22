@@ -46,11 +46,10 @@ await runAction(async () => {
     shape: plan.detection.shape,
     publishable: plan.publishable,
     'node-floor': plan.nodeFloor,
+    'node-version': plan.nodeVersion,
     matrix: plan.matrix,
     'extra-checks': plan.extraChecks,
-    checks: plan.checks,
-    docs: plan.docs,
-    'publish-docs': plan.publishDocs,
+    jobs: plan.jobs,
     deploy: plan.deploy,
     'scan-base': plan.scanBase,
   };

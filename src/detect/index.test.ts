@@ -53,11 +53,10 @@ describe('ci-detect', () => {
       shape: 'root',
       publishable: '["."]',
       'node-floor': '',
+      'node-version': '24',
       matrix: '{"include":[{"os":"ubuntu-latest","node":"24"}]}',
       'extra-checks': '{"include":[]}',
-      checks: 'true',
-      docs: 'false',
-      'publish-docs': 'false',
+      jobs: '["scan","checks","pack"]',
       deploy: 'none',
       'scan-base': 'abc',
     });

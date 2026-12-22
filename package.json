@@ -18,6 +18,30 @@
     "node": ">=24"
   },
   "prettier": "@karmaniverous/repo-tools/prettier",
+  "ci": {
+    "extraChecks": [
+      {
+        "name": "Secret scan end to end",
+        "os": [
+          "ubuntu-latest",
+          "windows-latest"
+        ],
+        "commands": [
+          "npx tsx scripts/secret-scan-e2e.ts"
+        ]
+      },
+      {
+        "name": "npm audit end to end",
+        "os": [
+          "ubuntu-latest",
+          "windows-latest"
+        ],
+        "commands": [
+          "npx tsx scripts/npm-audit-e2e.ts"
+        ]
+      }
+    ]
+  },
   "scripts": {
     "bundle": "tsx scripts/bundle.ts",
     "format:check": "prettier --check .",

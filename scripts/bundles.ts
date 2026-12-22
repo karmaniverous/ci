@@ -14,6 +14,7 @@ const root = resolve(import.meta.dirname, '..');
 const entries: Readonly<Record<string, string>> = {
   'ci-detect': 'src/detect/index.ts',
   'ci-npm-audit': 'src/npmAudit/index.ts',
+  'ci-result': 'src/result/index.ts',
   'ci-secret-scan': 'src/secretScan/index.ts',
 };
 

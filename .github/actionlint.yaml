@@ -4,3 +4,5 @@ paths:
   .github/workflows/*.yml:
     ignore:
       - 'specifying action "\$/.+" in invalid format because ref is missing'
+      # Nor concurrency's queue setting (GitHub, 2026-05-07).
+      - 'unexpected key "queue" for "concurrency" section'
