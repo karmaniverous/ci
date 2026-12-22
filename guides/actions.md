@@ -39,7 +39,7 @@ A repo can do both: call the workflow for its checks, and have a [deploy workflo
 | `@1.0.0` | that release, for good |
 | `@<full commit SHA>` | that commit, for good |
 
-If a policy requires every action to be pinned to a full SHA, pinning these isn't enough: `ci-setup`, `ci-docs` and this repo's workflow use `actions/*` by tag, and the policy covers those too. Write a workflow of your own, with steps of your own in place of those two. The other eight use no other action.
+If a policy requires every action to be pinned to a full SHA, pinning these isn't enough: `ci-setup`, `ci-docs` and this repo's workflow use `actions/*` by tag, and the policy covers those too. Write a workflow of your own, with steps of your own in place of those two. The other eight use no other action. Or keep them, and lock that workflow's actions with [`gh actions-lock`](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles), which covers the actions inside them too.
 
 Use one version for all the actions of a workflow: outputs of one are inputs of another. [Versions](https://github.com/karmaniverous/ci#versions) lists what a major version protects.
 
@@ -224,7 +224,7 @@ jobs:
 - `Result` fails when a planned job isn't among its `needs`. This workflow has no docs job, so a repo with a `docs` script passes `docs-commands: '[]'`; list the command that builds them under `package-commands` to check them. To publish them, add the `docs` and `publish-docs` jobs from [this repo's workflow](../.github/workflows/ci.yml), and both to `result`'s `needs`.
 - `contains(fromJSON(…jobs), '…')` is what keeps the weekly schedule to the scan. A job of your own needs a condition of its own, such as `github.event_name != 'schedule'`. List it in `result`'s `needs`, where its failure counts, planned or not.
 - Require one check: `ci / Result`, the calling job's name and then the called one's.
-- If `acme/ci` is private, allow the organization's repos to use it (its Settings, Actions, General, Access). Only private repos can then call it: a public repo needs a public one. It also needs the `v1` tag its callers name.
+- If `acme/ci` is private, allow the organization's repos to use it (its Settings, Actions, General, Access). Only private repos can then call it: a public repo needs a public one. Either way, `acme/ci` needs the `v1` tag its callers name.
 
 ## Private packages
 
@@ -323,7 +323,7 @@ jobs:
       - uses: karmaniverous/ci/.github/actions/ci-superseded@v1
       - run: ${{ inputs.deploy-command }}
         shell: bash
-        # The command sees only what is listed here, secrets included.
+        # A secret reaches the command only if it is listed here.
         env:
           STAGE: ${{ needs.plan.outputs.environment }}
 ```
@@ -353,8 +353,8 @@ jobs:
 A pull request, a tag and the weekly schedule deploy nothing, because `ci-environment` gives them `deploy` false.
 
 - **Order.** Everything slow or waiting comes before `ci-superseded`, and only the deploy after it.
-- **One branch, one run at a time.** Keep the caller's `concurrency` group: it makes a branch's runs wait for each other, so an older commit can't deploy after a newer one whose checks were faster. It cancels only pull requests, never a deploy. Without the group, pass `attempt: 2` to `ci-superseded`, which then checks first attempts too.
-- **Cloud sign-in.** With `environment:` on the job, the subject of its OIDC token is `repo:<owner>/<repo>:environment:<name>`, without the branch. A cloud role that trusts a branch needs its trust policy changed before the first deploy.
+- **One branch, one run at a time.** Keep the caller's `concurrency` group: it makes a branch's runs wait for each other, so an older commit can't deploy after a newer one whose checks were faster. It never stops a branch's run that has started. Of the runs still waiting, GitHub keeps only the newest, which has the others' commits. Without the group, pass `attempt: 2` to `ci-superseded`, which then checks first attempts too.
+- **Cloud sign-in.** With `environment:` on the job, the subject of its OIDC token ends in `:environment:<name>`, not in the branch, as in `repo:<owner>/<repo>:environment:<name>`. In a newer repo the subject also [holds the owner's and repo's IDs](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims). A cloud role that trusts a branch needs its trust policy changed before the first deploy.
 - **Checks that need an environment's settings.** `ci-environment` gives a pull request its base branch's environment, with `deploy` false. A branch no pattern matches gets an empty name, so choose the one to check it against: `${{ needs.plan.outputs.environment || 'dev' }}`. Use the name to choose settings that aren't secret, and don't put it in that job's `environment:`, which would hand the environment's secrets to the pull request's code.
 - **A `ref` input.** If "Run workflow" takes a `ref` to deploy, `ci-environment` still answers for the branch the run started from, and `ci-superseded` compares that branch. Pass `ci-superseded` the `branch` and `sha` you checked out. It is simpler to have no such input: start the run from the branch to deploy.
 
