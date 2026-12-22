@@ -39038,18 +39038,20 @@ var runAction = async (main) => {
 
 // src/tools/run.ts
 import { spawn as spawn2 } from "node:child_process";
-var run = (command, args = [], options = {}) => new Promise((resolve3, reject) => {
+var run = (command, args = [], { input: input2, encoding = "utf8", ...options } = {}) => new Promise((resolve3, reject) => {
   const child2 = spawn2(command, args, {
     ...options,
-    stdio: ["ignore", "pipe", "pipe"]
+    stdio: ["pipe", "pipe", "pipe"]
   });
   const output2 = { stdout: "", stderr: "" };
   for (const stream of ["stdout", "stderr"]) {
-    child2[stream].setEncoding("utf8");
+    child2[stream].setEncoding(encoding);
     child2[stream].on("data", (chunk) => {
       output2[stream] += chunk;
     });
   }
+  child2.stdin.on("error", () => void 0);
+  child2.stdin.end(input2, encoding);
   child2.on("error", (error63) => {
     reject(new Error(`Cannot run ${command}`, { cause: error63 }));
   });

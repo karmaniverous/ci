@@ -10,7 +10,7 @@ import { join, resolve } from 'node:path';
 
 import { run, runOrThrow } from '../tools/run.ts';
 import { excludePatterns } from './excludes.ts';
-import { extractMerges } from './mergeScan.ts';
+import { mergeHistory } from './mergeScan.ts';
 import { parseResults, type SecretResult } from './results.ts';
 
 /** Options for {@link scanSecrets}. */
@@ -64,22 +64,19 @@ export const scanSecrets = async ({
   if (base !== '' && !(await hasCommit(root, base)))
     throw new Error(`The base commit ${base} is not in the checkout`);
 
+  const into = resolve(scratch);
   const patterns = await excludePatterns(resolve(root, excludeFile));
-  const excludes = join(resolve(scratch), 'trufflehog-excludes.txt');
+  const excludes = join(into, 'trufflehog-excludes.txt');
   await writeFile(excludes, `${patterns.join('\n')}\n`);
   log?.(
     `Scanning ${base === '' ? 'the full history' : `${base}..HEAD`}, excluding ${patterns.join(' ')}`,
   );
 
-  const trufflehog = async (
-    source: readonly string[],
-    cwd: string,
-    commit?: string,
-  ) => {
+  const trufflehog = async (cwd: string, options: readonly string[]) => {
     const { code, stdout, stderr } = await run(
       command,
       [
-        ...source,
+        ...['git', 'file://.', ...options],
         '--json',
         '--no-update',
         '--results=verified,unverified,unknown',
@@ -91,17 +88,22 @@ export const scanSecrets = async ({
     );
     if (code !== 0)
       throw new Error(`TruffleHog exited ${String(code)}: ${stderr.trim()}`);
-    return parseResults(stdout, commit);
+    return parseResults(stdout);
   };
 
   const results = await trufflehog(
-    [
-      ...['git', 'file://.'],
-      ...(base === '' ? [] : [`--since-commit=${base}`, '--branch=HEAD']),
-    ],
     root,
+    base === '' ? [] : [`--since-commit=${base}`, '--branch=HEAD'],
   );
-  for (const { commit, dir } of await extractMerges(root, base, scratch))
-    results.push(...(await trufflehog(['filesystem', '.'], dir, commit)));
-  return results;
+  const merges = await mergeHistory(root, base, into);
+  if (merges === undefined) return results;
+  const { dir, mergeOf } = merges;
+  const ofMerges = await trufflehog(dir, ['--bare']);
+  return [
+    ...results,
+    ...ofMerges.map((r) => ({
+      ...r,
+      commit: mergeOf.get(r.commit) ?? r.commit,
+    })),
+  ];
 };

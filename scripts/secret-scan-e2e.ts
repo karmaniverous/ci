@@ -20,6 +20,9 @@ import { toolPath } from './tool.ts';
 
 const bundle = resolve('.github/actions/ci-secret-scan/index.mjs');
 
+/** A file only a merge commit adds; the no-break space is easy to lose. */
+const merged = '\u00a0merged.txt';
+
 const token = (state: 'live' | 'dead') => `citest_${state}${'0'.repeat(12)}`;
 
 /** A provider that accepts only the live token; resolves to its URL. */
@@ -64,7 +67,7 @@ try {
   await commit('topic.txt', 'topic');
   await git('checkout', '-b', 'merger', beforeMerge);
   await git('merge', '--no-ff', '--no-commit', 'topic');
-  await commit('merged.txt', token('live'));
+  await commit(merged, token('live'));
 
   const config = join(scratch, 'detectors.yml');
   await writeFile(
@@ -98,13 +101,13 @@ try {
   assert.deepEqual(await scan(), [
     'dead.txt dead',
     'live.txt live',
-    'merged.txt live',
+    `${merged} live`,
   ]);
-  assert.deepEqual(await scan(live), ['dead.txt dead', 'merged.txt live']);
-  assert.deepEqual(await scan(beforeMerge), ['merged.txt live']);
+  assert.deepEqual(await scan(live), ['dead.txt dead', `${merged} live`]);
+  assert.deepEqual(await scan(beforeMerge), [`${merged} live`]);
   await writeFile(
     join(root, '.trufflehog-exclude'),
-    String.raw`^(live|merged)\.txt$`,
+    String.raw`^(live|.?merged)\.txt$`,
   );
   assert.deepEqual(await scan(), ['dead.txt dead']);
   await rm(join(root, '.trufflehog-exclude'));
@@ -121,7 +124,10 @@ try {
       },
     });
     assert.equal(code, 1);
-    assert.match(stdout, /^::error file=merged\.txt,line=1::Live secret/m);
+    assert.match(
+      stdout,
+      /^::error file=\u00a0merged\.txt,line=1::Live secret/m,
+    );
     assert.match(stdout, /^::warning::1 possible secret/m);
     assert(!stdout.includes('citest_'), 'the log holds a secret');
     process.stdout.write('ci-secret-scan action: ok\n');

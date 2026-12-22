@@ -1586,18 +1586,20 @@ var retry = async (step, { delays = [2e3, 1e4], log: log2 } = {}) => {
 
 // src/tools/run.ts
 import { spawn as spawn2 } from "node:child_process";
-var run = (command, args = [], options = {}) => new Promise((resolve4, reject) => {
+var run = (command, args = [], { input: input2, encoding: encoding2 = "utf8", ...options } = {}) => new Promise((resolve4, reject) => {
   const child2 = spawn2(command, args, {
     ...options,
-    stdio: ["ignore", "pipe", "pipe"]
+    stdio: ["pipe", "pipe", "pipe"]
   });
   const output2 = { stdout: "", stderr: "" };
   for (const stream of ["stdout", "stderr"]) {
-    child2[stream].setEncoding("utf8");
+    child2[stream].setEncoding(encoding2);
     child2[stream].on("data", (chunk) => {
       output2[stream] += chunk;
     });
   }
+  child2.stdin.on("error", () => void 0);
+  child2.stdin.end(input2, encoding2);
   child2.on("error", (error63) => {
     reject(new Error(`Cannot run ${command}`, { cause: error63 }));
   });
@@ -21403,35 +21405,28 @@ var parseJsonOrThrow = (schema, text, where) => {
 };
 
 // src/secretScan/results.ts
-var placeSchema = external_exports.object({
-  file: external_exports.string().default(""),
-  line: external_exports.number().optional()
-});
 var resultSchema = external_exports.object({
   DetectorName: external_exports.string(),
   Verified: external_exports.boolean(),
   VerificationError: external_exports.string().optional(),
   SourceMetadata: external_exports.object({
-    Data: external_exports.union([
-      external_exports.object({ Git: placeSchema.extend({ commit: external_exports.string() }) }),
-      external_exports.object({ Filesystem: placeSchema })
-    ])
+    Data: external_exports.object({
+      Git: external_exports.object({
+        commit: external_exports.string(),
+        file: external_exports.string().default(""),
+        line: external_exports.number().optional()
+      })
+    })
   })
-});
-var parseResults = (stdout, commit = "") => stdout.split("\n").map((text, i) => ({ text: text.trim(), line: i + 1 })).filter(({ text }) => text !== "").map(({ text, line }) => {
+}).transform((r) => ({
+  detector: r.DetectorName,
+  verified: r.Verified,
+  verificationFailed: (r.VerificationError ?? "") !== "",
+  ...r.SourceMetadata.Data.Git
+}));
+var parseResults = (stdout) => stdout.split("\n").map((text, i) => ({ text: text.trim(), line: i + 1 })).filter(({ text }) => text !== "").map(({ text, line }) => {
   try {
-    const {
-      DetectorName: detector,
-      Verified: verified,
-      VerificationError: failure2 = "",
-      SourceMetadata: { Data: data }
-    } = parseJsonOrThrow(resultSchema, text, "result");
-    return {
-      detector,
-      verified,
-      verificationFailed: failure2 !== "",
-      ..."Git" in data ? data.Git : { ...data.Filesystem, commit }
-    };
+    return parseJsonOrThrow(resultSchema, text, "result");
   } catch {
     throw new Error(
       `TruffleHog output line ${String(line)} is not a result this action can read`
@@ -21469,7 +21464,7 @@ var secretFindings = (results) => {
 };
 
 // src/secretScan/scan.ts
-import { writeFile as writeFile3 } from "node:fs/promises";
+import { writeFile as writeFile4 } from "node:fs/promises";
 import { join as join5, resolve as resolve2 } from "node:path";
 
 // src/secretScan/excludes.ts
@@ -21485,46 +21480,80 @@ var excludePatterns = async (file2) => {
 };
 
 // src/secretScan/mergeScan.ts
-import { mkdir as mkdir3, mkdtemp } from "node:fs/promises";
+import { mkdtemp, readFile as readFile2, writeFile as writeFile3 } from "node:fs/promises";
 import { join as join4 } from "node:path";
-var splitNul = (text) => text.split("\0").filter((s) => s !== "");
-var batchSize = 50;
-var extractMerges = async (root, base, scratch) => {
-  const git = (args, env) => runOrThrow("git", args, { cwd: root, env: { ...process.env, ...env } });
+var encoding = "latin1";
+var changedFiles = (raw) => {
+  const fields = raw.split("\0");
+  return fields.flatMap((entry, i) => {
+    if (i % 2 === 1 || entry === "") return [];
+    const parents = entry.lastIndexOf(":") + 1;
+    const values = entry.slice(parents).split(" ");
+    return {
+      mode: values[parents],
+      id: values[2 * parents + 1],
+      name: fields[i + 1]
+    };
+  });
+};
+var isContent = ({ mode }) => (
+  // 000000 is a deleted file, 160000 a submodule's commit.
+  mode !== "000000" && mode !== "160000"
+);
+var quote = (name) => `"${name.replace(/["\\]/g, String.raw`\$&`).replaceAll("\n", String.raw`\n`)}"`;
+var mergeHistory = async (root, base, scratch) => {
+  const git = (...args) => runOrThrow("git", args, { cwd: root, encoding });
   const range = base === "" ? ["--all", "HEAD"] : [`${base}..HEAD`];
-  const merges = await git(["rev-list", "--merges", ...range]);
-  const found = [];
-  for (const commit of merges.split("\n").filter((c) => c !== "")) {
-    const changed = splitNul(
-      await git([
-        ...["diff-tree", "-r", "-c", "-z", "--name-only"],
-        ...["--no-commit-id", commit]
-      ])
-    );
-    if (changed.length === 0) continue;
-    const kept = new Set(
-      splitNul(await git(["ls-tree", "-r", "-z", "--name-only", commit]))
-    );
-    const paths = changed.filter((path6) => kept.has(path6));
-    if (paths.length === 0) continue;
-    const own2 = await mkdtemp(join4(scratch, "merge-"));
-    const dir = join4(own2, "files");
-    await mkdir3(dir);
-    const env = { GIT_INDEX_FILE: join4(own2, "index") };
-    await git(["read-tree", commit], env);
-    for (let i = 0; i < paths.length; i += batchSize)
+  const list = await git("rev-list", "--merges", "--reverse", ...range);
+  const merges = [];
+  const stream = [];
+  for (const merge2 of list.split("\n").filter((c) => c !== "")) {
+    const files = changedFiles(
       await git(
-        [
-          // A link is written as a file holding its target, never followed.
-          ...["-c", "core.symlinks=false", "checkout-index"],
-          ...[`--prefix=${dir.replaceAll("\\", "/")}/`, "--"],
-          ...paths.slice(i, i + batchSize)
-        ],
-        env
-      );
-    found.push({ commit, dir });
+        "diff-tree",
+        "-r",
+        "-c",
+        "-z",
+        "--raw",
+        "--no-commit-id",
+        merge2
+      )
+    ).filter(isContent);
+    if (files.length === 0) continue;
+    merges.push(merge2);
+    stream.push(
+      "commit refs/heads/merges",
+      `mark :${String(merges.length)}`,
+      "committer ci <ci> 0 +0000",
+      "data 0",
+      ...files.map(({ mode, id, name }) => `M ${mode} ${id} ${quote(name)}`),
+      ""
+    );
   }
-  return found;
+  if (merges.length === 0) return void 0;
+  const dir = await mkdtemp(join4(scratch, "merges-"));
+  const format = await git("rev-parse", "--show-object-format");
+  await git("init", "--bare", `--object-format=${format}`, dir);
+  const objects = await runOrThrow(
+    "git",
+    ["rev-parse", "--path-format=absolute", "--git-path", "objects"],
+    { cwd: root }
+  );
+  await writeFile3(join4(dir, "objects", "info", "alternates"), `${objects}
+`);
+  await runOrThrow("git", ["fast-import", "--quiet", "--export-marks=marks"], {
+    cwd: dir,
+    encoding,
+    input: `${stream.join("\n")}
+`
+  });
+  const marks = await readFile2(join4(dir, "marks"), "utf8");
+  return {
+    dir,
+    mergeOf: new Map(
+      marks.trim().split("\n").map((line) => line.slice(1).split(" ")).map(([mark, commit]) => [commit, merges[Number(mark) - 1]])
+    )
+  };
 };
 
 // src/secretScan/scan.ts
@@ -21549,18 +21578,19 @@ var scanSecrets = async ({
     );
   if (base !== "" && !await hasCommit(root, base))
     throw new Error(`The base commit ${base} is not in the checkout`);
+  const into = resolve2(scratch);
   const patterns = await excludePatterns(resolve2(root, excludeFile));
-  const excludes = join5(resolve2(scratch), "trufflehog-excludes.txt");
-  await writeFile3(excludes, `${patterns.join("\n")}
+  const excludes = join5(into, "trufflehog-excludes.txt");
+  await writeFile4(excludes, `${patterns.join("\n")}
 `);
   log2?.(
     `Scanning ${base === "" ? "the full history" : `${base}..HEAD`}, excluding ${patterns.join(" ")}`
   );
-  const trufflehog2 = async (source, cwd, commit) => {
+  const trufflehog2 = async (cwd, options) => {
     const { code, stdout, stderr } = await run(
       command,
       [
-        ...source,
+        ...["git", "file://.", ...options],
         "--json",
         "--no-update",
         "--results=verified,unverified,unknown",
@@ -21572,18 +21602,23 @@ var scanSecrets = async ({
     );
     if (code !== 0)
       throw new Error(`TruffleHog exited ${String(code)}: ${stderr.trim()}`);
-    return parseResults(stdout, commit);
+    return parseResults(stdout);
   };
   const results = await trufflehog2(
-    [
-      ...["git", "file://."],
-      ...base === "" ? [] : [`--since-commit=${base}`, "--branch=HEAD"]
-    ],
-    root
+    root,
+    base === "" ? [] : [`--since-commit=${base}`, "--branch=HEAD"]
   );
-  for (const { commit, dir } of await extractMerges(root, base, scratch))
-    results.push(...await trufflehog2(["filesystem", "."], dir, commit));
-  return results;
+  const merges = await mergeHistory(root, base, into);
+  if (merges === void 0) return results;
+  const { dir, mergeOf } = merges;
+  const ofMerges = await trufflehog2(dir, ["--bare"]);
+  return [
+    ...results,
+    ...ofMerges.map((r) => ({
+      ...r,
+      commit: mergeOf.get(r.commit) ?? r.commit
+    }))
+  ];
 };
 
 // src/secretScan/index.ts

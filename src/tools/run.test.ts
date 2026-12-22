@@ -13,6 +13,15 @@ describe('run', () => {
     });
   });
 
+  it('passes input through byte for byte in latin1', async () => {
+    const echo = 'process.stdin.pipe(process.stdout)';
+    const { stdout } = await run(process.execPath, ['-e', echo], {
+      input: '\u00e9\0\u00a0',
+      encoding: 'latin1',
+    });
+    expect(stdout).toBe('\u00e9\0\u00a0');
+  });
+
   it('fails when the command cannot start', async () => {
     await expect(run('no-such-command')).rejects.toThrow(
       'Cannot run no-such-command',

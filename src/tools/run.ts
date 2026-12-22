@@ -23,6 +23,10 @@ export interface RunOptions {
   env?: NodeJS.ProcessEnv;
   /** Run through the shell: needed for npm, a `.cmd` file on Windows. Pass only fixed text. */
   shell?: boolean;
+  /** Text for its standard input; none by default. */
+  input?: string;
+  /** How input and output are encoded; UTF-8 by default. */
+  encoding?: BufferEncoding;
 }
 
 /**
@@ -30,27 +34,30 @@ export interface RunOptions {
  *
  * @param command - The command, or the whole command line with `shell`.
  * @param args - Its arguments; none with `shell`.
- * @param options - Working directory and shell.
+ * @param options - Working directory, shell, input and encoding.
  * @returns Its exit code and output, whatever the code.
  * @throws Error when it can't be started.
  */
 export const run = (
   command: string,
   args: readonly string[] = [],
-  options: RunOptions = {},
+  { input, encoding = 'utf8', ...options }: RunOptions = {},
 ): Promise<RunResult> =>
   new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       ...options,
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: ['pipe', 'pipe', 'pipe'],
     });
     const output = { stdout: '', stderr: '' };
     for (const stream of ['stdout', 'stderr'] as const) {
-      child[stream].setEncoding('utf8');
+      child[stream].setEncoding(encoding);
       child[stream].on('data', (chunk: string) => {
         output[stream] += chunk;
       });
     }
+    // A command that exits early closes its input; its exit code says why.
+    child.stdin.on('error', () => undefined);
+    child.stdin.end(input, encoding);
     child.on('error', (error) => {
       reject(new Error(`Cannot run ${command}`, { cause: error }));
     });
@@ -64,7 +71,7 @@ export const run = (
  *
  * @param command - The command.
  * @param args - Its arguments.
- * @param options - Working directory and shell.
+ * @param options - Working directory, shell, input and encoding.
  * @returns Its standard output, trimmed.
  * @throws Error with its standard error when it exits non-zero.
  */
