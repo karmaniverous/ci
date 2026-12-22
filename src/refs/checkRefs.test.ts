@@ -20,7 +20,10 @@ const check = (step: object, path = '.github/workflows/x.yml') =>
     reusable,
     {
       path,
-      text: JSON.stringify({ on: 'push', jobs: { a: { steps: [step] } } }),
+      text: JSON.stringify({
+        on: { push: null },
+        jobs: { a: { steps: [step] } },
+      }),
     },
   ]).map((f) => f.message);
 
@@ -66,6 +69,15 @@ describe('checkRefs', () => {
     ],
   ])('refuses %s', (_, step, message) => {
     expect(check(step)).toEqual([expect.stringContaining(message)]);
+  });
+
+  it('refuses to call a workflow whose triggers are a list', () => {
+    const path = '.github/workflows/x.yml';
+    expect(
+      checkRefs([
+        { path, text: `on: [push]\njobs: { a: { uses: $/${path} } }` },
+      ]),
+    ).toHaveLength(1);
   });
 
   it("checks a composite action's own steps", () => {

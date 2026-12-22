@@ -142,9 +142,7 @@ export const detect = async ({
 
   const { checks, release, scanBase } = planEvent(
     event,
-    detection.shape === 'workspaces'
-      ? packages.map((p) => basename(p.dir))
-      : [],
+    packages.map((p) => basename(p.dir)),
   );
   const docs = Object.hasOwn(manifest.scripts ?? {}, 'docs');
   return {

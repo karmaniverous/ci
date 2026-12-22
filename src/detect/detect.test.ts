@@ -162,6 +162,30 @@ describe('detect', () => {
     ]);
   });
 
+  it('makes no plan on an error, even one its settings could work around', async () => {
+    expect(
+      await errorsOf({
+        'package.json': {
+          name: 'lib',
+          engines: { node: 'new' },
+          ci: { nodeVersions: ['24'] },
+        },
+      }),
+    ).toHaveLength(1);
+  });
+
+  it("counts the root's own engines.node in a workspaces repo", async () => {
+    const plan = await planOf({
+      'package.json': {
+        private: true,
+        workspaces: ['packages/*'],
+        engines: { node: '>=24.5' },
+      },
+      'packages/core/package.json': { name: 'core' },
+    });
+    expect(plan.nodeFloor).toBe('24.5.0');
+  });
+
   it('fails when the repo states no Node version', async () => {
     expect(await errorsOf({ 'package.json': { name: 'lib' } })).toEqual([
       expect.stringContaining('No Node version to test'),

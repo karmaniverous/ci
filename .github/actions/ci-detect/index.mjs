@@ -39286,7 +39286,7 @@ var detect = async ({
   if (versions === void 0) return { findings };
   const { checks, release, scanBase } = planEvent(
     event,
-    detection.shape === "workspaces" ? packages.map((p3) => basename4(p3.dir)) : []
+    packages.map((p3) => basename4(p3.dir))
   );
   const docs = Object.hasOwn(manifest.scripts ?? {}, "docs");
   return {

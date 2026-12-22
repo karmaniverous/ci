@@ -11,6 +11,7 @@ describe('nodeFloor', () => {
     [[undefined, '>=24.22.2'], '24.22.2'],
     [['>=20', '>=24'], '24.0.0'],
     [['^22.12.0 || ^24.0.0 || >=26.0.0'], '22.12.0'],
+    [['^24 || ^22'], '22.0.0'],
     // The second alternative of the first range, not its minimum.
     [['^22 || ^24', '>=23'], '24.0.0'],
   ])('is the lowest version that suits %j', (ranges, floor) => {
