@@ -21,14 +21,13 @@ const { devDependencies, dependencies } = JSON.parse(
 const ownVersion = (name: string) => [name, devDependencies[name]] as const;
 const tarball = dependencies['@karmaniverous/repo-tools'].replace('file:', '');
 
-/** Record whether the setup script ran, whether npm has a token for GitHub Packages and whether one is left elsewhere. */
+/** Record whether npm has a token for GitHub Packages and whether one is left elsewhere. */
 const record = `
 const { execSync } = require('node:child_process');
-const { existsSync, writeFileSync } = require('node:fs');
+const { writeFileSync } = require('node:fs');
 const key = '//npm.pkg.github.com/:_authToken';
 const config = execSync('npm config list', { encoding: 'utf8', shell: 'bash' });
 writeFileSync('installed.json', JSON.stringify({
-  setup: existsSync('setup.txt'),
   registryToken: config.includes(key + ' = (protected) ; overridden by env'),
   strayToken: 'TOKEN' in process.env,
 }));

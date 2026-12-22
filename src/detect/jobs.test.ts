@@ -4,12 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { z } from 'zod';
 
+import { inputNames } from './inputs.ts';
 import { type JobFacts, planJobs, plannedJobIds } from './jobs.ts';
 
 const everything: JobFacts = {
   checks: true,
-  publishable: true,
-  extraChecks: true,
   docs: true,
   release: true,
 };
@@ -19,24 +18,14 @@ describe('planJobs', () => {
     ['everything', {}, [...plannedJobIds]],
     ['only Scan on the schedule', { checks: false }, ['scan']],
     [
-      'no Pack with nothing to publish',
-      { publishable: false },
-      ['scan', 'checks', 'extra-checks', 'docs', 'publish-docs'],
-    ],
-    [
-      'no Extra checks when the repo has none',
-      { extraChecks: false },
-      ['scan', 'checks', 'pack', 'docs', 'publish-docs'],
-    ],
-    [
       'no Docs and no Publish Docs without a docs site',
       { docs: false },
-      ['scan', 'checks', 'pack', 'extra-checks'],
+      ['scan', 'checks'],
     ],
     [
       'no Publish Docs outside a release',
       { release: false },
-      ['scan', 'checks', 'pack', 'extra-checks', 'docs'],
+      ['scan', 'checks', 'docs'],
     ],
   ] satisfies [string, Partial<JobFacts>, string[]][])(
     'plans %s',
@@ -48,6 +37,11 @@ describe('planJobs', () => {
 
 /** The parts of `ci.yml` that decide whether a job runs and what it may do. */
 const workflowSchema = z.object({
+  on: z.object({
+    workflow_call: z.object({
+      inputs: z.record(z.string(), z.object({ required: z.boolean() })),
+    }),
+  }),
   permissions: z.record(z.string(), z.string()),
   jobs: z.record(
     z.string(),
@@ -63,6 +57,8 @@ const workflowSchema = z.object({
       steps: z.array(
         z.object({
           uses: z.string().default(''),
+          if: z.string().default(''),
+          run: z.string().default(''),
           with: z.record(z.string(), z.unknown()).default({}),
         }),
       ),
@@ -70,7 +66,13 @@ const workflowSchema = z.object({
   ),
 });
 
-const { permissions, jobs } = workflowSchema.parse(
+const {
+  on: {
+    workflow_call: { inputs },
+  },
+  permissions,
+  jobs,
+} = workflowSchema.parse(
   parse(await readFile('.github/workflows/ci.yml', 'utf8')),
 );
 const planned = (id: string) =>
@@ -126,8 +128,35 @@ describe('ci.yml', () => {
       .filter(({ uses }) => uses === '$/.github/actions/ci-setup')
       .map((step) => step.with.token);
     expect(tokens).toEqual(
-      Array(4).fill('${{ secrets.READ_PACKAGES_TOKEN || github.token }}'),
+      Array(2).fill('${{ secrets.READ_PACKAGES_TOKEN || github.token }}'),
     );
+  });
+
+  it('takes every input Detect reads, and requires only the package commands', () => {
+    expect(
+      Object.entries(inputs).map(([name, { required }]) => [name, required]),
+    ).toEqual(inputNames.map((name) => [name, name === 'package-commands']));
+    const detect = jobs.detect.steps.at(-1)?.with;
+    expect(detect).toEqual(
+      Object.fromEntries(
+        inputNames.map((name) => [name, `\${{ inputs.${name} }}`]),
+      ),
+    );
+  });
+
+  it("runs only the caller's commands, then the pack check on its one leg", () => {
+    expect(jobs.checks.steps.slice(2)).toMatchObject([
+      { run: '${{ needs.detect.outputs.package-script }}' },
+      { uses: '$/.github/actions/ci-pack', if: 'matrix.pack' },
+    ]);
+    expect(jobs.docs.steps.at(-1)?.with.script).toBe(
+      '${{ needs.detect.outputs.docs-script }}',
+    );
+    const commands = Object.values(jobs)
+      .flatMap(({ steps }) => steps)
+      .map(({ run }) => run)
+      .filter((run) => run !== '');
+    expect(commands).toHaveLength(1);
   });
 
   it('publishes the site under the name this attempt gave it', () => {
@@ -144,10 +173,10 @@ describe('ci.yml', () => {
     const checkouts = Object.entries(jobs).flatMap(([id, { steps }]) =>
       steps
         .filter(({ uses }) => uses.startsWith('actions/checkout@'))
-        .map(({ with: inputs }) => ({
+        .map((step) => ({
           id,
-          ref: inputs.ref,
-          token: inputs['persist-credentials'],
+          ref: step.with.ref,
+          token: step.with['persist-credentials'],
         })),
     );
     expect(checkouts).toEqual([

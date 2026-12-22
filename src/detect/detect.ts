@@ -1,7 +1,7 @@
 /**
- * Detect: works out everything else in a run from the repo's `package.json`
- * files, `.nvmrc`, `.github` and the event, with no install. Reads the file
- * system.
+ * Detect: checks the caller's inputs against the repo and works out
+ * everything else in a run from its `package.json` files, `.nvmrc`,
+ * `.github` and the event, with no install. Reads the file system.
  *
  * @module
  */
@@ -14,10 +14,17 @@ import { z } from 'zod';
 
 import type { RunEvent } from '../actions/event.ts';
 import { messageOf } from '../actions/messageOf.ts';
-import { parseJsonOrThrow, parseOrThrow } from '../actions/parseOrThrow.ts';
+import { parseJsonOrThrow } from '../actions/parseOrThrow.ts';
 import { type Finding, hasErrors } from '../actions/report.ts';
-import { type CiConfig, ciConfigSchema, type Os } from './config.ts';
 import { planEvent } from './event.ts';
+import {
+  docsCommands,
+  givenNodeVersions,
+  type Os,
+  packageCommands,
+  type RawInputs,
+  testedOses,
+} from './inputs.ts';
 import { type JobId, planJobs } from './jobs.ts';
 import { nodeFloor, nodeVersions, nvmrcVersion } from './nodeVersions.ts';
 import { toScript } from './script.ts';
@@ -28,7 +35,6 @@ import {
 } from './workflows.ts';
 
 const manifestSchema = z.looseObject({
-  ci: z.unknown().optional(),
   engines: z.looseObject({ node: z.string().optional() }).optional(),
   scripts: z.record(z.string(), z.string()).optional(),
 });
@@ -49,14 +55,14 @@ export interface RunPlan {
   nodeFloor: string;
   /** The Node version of the jobs that need only one: `.nvmrc`'s, or else the last one Checks tests. */
   nodeVersion: string;
-  /** Checks' jobs. */
-  matrix: Matrix<{ os: Os; node: string }>;
-  /** Extra checks' jobs: one per check and OS, with its commands as Bash scripts. */
-  extraChecks: Matrix<{ name: string; os: Os; setup: string; run: string }>;
+  /** Checks' jobs. The one with `pack` also checks the tarballs. */
+  matrix: Matrix<{ os: Os; node: string; pack: boolean }>;
+  /** The package commands, as a Bash script. */
+  packageScript: string;
+  /** The docs commands, as a Bash script. */
+  docsScript: string;
   /** The jobs that must run, and succeed, for the run to pass. */
   jobs: JobId[];
-  /** The deploy target. */
-  deploy: CiConfig['deploy'];
   /** The commit Scan reads from; empty for the full history. */
   scanBase: string;
 }
@@ -65,8 +71,8 @@ export interface RunPlan {
 export interface DetectInput {
   /** The repo root. */
   root: string;
-  /** The config, as JSON; the root `package.json`'s `ci` key when empty. */
-  config: string;
+  /** The workflow's inputs. */
+  inputs: RawInputs;
   /** The event that started the run. */
   event: RunEvent;
 }
@@ -92,13 +98,13 @@ const attempt = async <T>(
 /**
  * Plan a run.
  *
- * @param input - The repo, its config and the event.
+ * @param input - The repo, the caller's inputs and the event.
  * @returns Every problem found and, when none is an error, the plan.
  * @throws Error when the repo has no valid `package.json` files to read.
  */
 export const detect = async ({
   root,
-  config,
+  inputs,
   event,
 }: DetectInput): Promise<{ findings: Finding[]; plan?: RunPlan }> => {
   const files = await readWorkflowFiles(root);
@@ -108,11 +114,16 @@ export const detect = async ({
   const detection = await detectRepo(root);
   const packages = detection.packages.filter((p) => !p.template);
   const manifest = await readRepoManifest(root, '.');
-  const settings = await attempt(problems, () =>
-    config === ''
-      ? parseOrThrow(ciConfigSchema, manifest.ci ?? {}, 'package.json ci key')
-      : parseJsonOrThrow(ciConfigSchema, config, 'config input'),
+  const checkScript = await attempt(problems, () =>
+    toScript(packageCommands(inputs)),
   );
+  const docsScript = await attempt(problems, () =>
+    toScript(
+      docsCommands(inputs, Object.hasOwn(manifest.scripts ?? {}, 'docs')),
+    ),
+  );
+  const configured = await attempt(problems, () => givenNodeVersions(inputs));
+  const oses = await attempt(problems, () => testedOses(inputs));
 
   const engineDirs = [...new Set(['.', ...packages.map((p) => p.dir)])];
   const floor = await attempt(problems, async () =>
@@ -132,13 +143,19 @@ export const detect = async ({
       : undefined;
   });
   const versions =
-    settings === undefined || problems.length > 0
+    problems.length > 0
       ? undefined
       : await attempt(problems, () =>
-          nodeVersions({ configured: settings.nodeVersions, floor, nvmrc }),
+          nodeVersions({ configured, floor, nvmrc }),
         );
   findings.push(...problems);
-  if (settings === undefined || versions === undefined || hasErrors(findings))
+  if (
+    checkScript === undefined ||
+    docsScript === undefined ||
+    oses === undefined ||
+    versions === undefined ||
+    hasErrors(findings)
+  )
     return { findings };
 
   const { checks, release, scanBase } = planEvent(
@@ -149,6 +166,12 @@ export const detect = async ({
   const publishable = packages
     .filter((p) => p.kinds.includes('library'))
     .map((p) => p.dir);
+  // One tarball is the same everywhere; what can differ is whether the lowest
+  // Node a user may have can load it.
+  const packs = {
+    os: oses[0],
+    node: versions.find((v) => v === floor) ?? versions[0],
+  };
   return {
     findings,
     plan: {
@@ -157,28 +180,18 @@ export const detect = async ({
       nodeFloor: floor ?? '',
       nodeVersion: nvmrc ?? versions[versions.length - 1],
       matrix: {
-        include: settings.os.flatMap((os) =>
-          versions.map((node) => ({ os, node })),
-        ),
-      },
-      extraChecks: {
-        include: settings.extraChecks.flatMap((check) =>
-          check.os.map((os) => ({
-            name: check.name,
+        include: oses.flatMap((os) =>
+          versions.map((node) => ({
             os,
-            setup: toScript(check.setupCommands),
-            run: toScript(check.commands),
+            node,
+            pack:
+              publishable.length > 0 && os === packs.os && node === packs.node,
           })),
         ),
       },
-      jobs: planJobs({
-        checks,
-        publishable: publishable.length > 0,
-        extraChecks: settings.extraChecks.length > 0,
-        docs: Object.hasOwn(manifest.scripts ?? {}, 'docs'),
-        release,
-      }),
-      deploy: settings.deploy,
+      packageScript: checkScript,
+      docsScript,
+      jobs: planJobs({ checks, docs: docsScript !== '', release }),
       scanBase,
     },
   };

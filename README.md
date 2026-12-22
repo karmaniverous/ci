@@ -1,10 +1,10 @@
 # ci
 
-The one CI for karmaniverous repos: a reusable workflow, and the actions it is built from. A repo calls it through one small file that [`@karmaniverous/repo-tools`](https://github.com/karmaniverous/repo-tools) writes, and keeps its settings in `package.json`.
+The one CI for karmaniverous repos: a reusable workflow, and the actions it is built from. A repo calls it through one small file, which lists the commands that check that repo. `ci` brings everything around them: the machines, the secret scan, the audit, the tarball check and the docs site.
 
 ## Adopting
 
-[`repo-tools`' README](https://github.com/karmaniverous/repo-tools#readme) covers the repo's side: installing it, and `repo-tools sync`, which writes the caller, `.github/workflows/ci.yml`:
+[`repo-tools`' README](https://github.com/karmaniverous/repo-tools#readme) covers the repo's side: installing it, and `repo-tools sync`, which writes the first version of the caller, `.github/workflows/ci.yml`. For a repo that publishes a package:
 
 ```yaml
 name: CI
@@ -32,12 +32,15 @@ jobs:
   ci:
     uses: karmaniverous/ci/.github/workflows/ci.yml@v1
     secrets: inherit
+    with:
+      package-commands: '["npm run verify"]'
+      docs-commands: '["npm run build", "npm run docs"]'
 ```
 
-Every repo's caller is the same: what differs between repos is in the [`ci` key](#the-ci-key). The permissions are the most any job may have, and each job takes only what it needs. Then:
+Every caller has this shape, and only its [`with:` block](#inputs) is the repo's own. The permissions are the most any job may have, and each job takes only what it needs. Then:
 
 1. Remove the workflows `ci` replaces, and every reference to a `gha-workflows` repo. Detect names those references, and the jobs that run the tests, `verify` or the pack check; look for the rest, such as an old lint or docs workflow, yourself.
-2. Open a pull request, and add what the repo needs to its `ci` key until `ci / Result` passes. A check of its own goes in the `verify:repo` script, or in `extraChecks` when it needs setup or an OS of its own. Keep a workflow of the repo's own only for what neither can do, such as a service container.
+2. List the repo's commands, and open a pull request. `package-commands` run on every OS and Node version tested; anything of the repo's own, such as an end-to-end test, is one more command there. Keep a workflow of the repo's own only for what a command can't do, such as a service container.
 3. Once it passes, make `ci / Result` the required check (Settings, Rules or Branches) in place of the old ones, which no longer run. Other open pull requests need `main` merged into them before they can pass it.
 4. Merge. The push to `main` is the first run to scan the full history for secrets, so it can fail where the pull request, which scans only its own commits, passed. Revoke every live secret it finds, then [exclude the path](#exceptions).
 5. If the repo publishes docs or installs from GitHub Packages, see [what can't be set from a workflow](#what-cant-be-set-from-a-workflow).
@@ -46,54 +49,44 @@ Every repo's caller is the same: what differs between repos is in the [`ci` key]
 
 `ci / Result` is the one check to require: it fails when any job failed or was cancelled, or when a job the run needed never ran. The weekly schedule runs only Detect, Scan and Result.
 
-- **Detect** reads the repo's `package.json` files, `.nvmrc` and `.github`, with no install, and works out the rest of the run. It fails, with every problem at once, when the `ci` key is invalid, when no Node version suits every package's `engines.node` or none sets a lowest version, or when a workflow still references a `gha-workflows` repo. It warns when one of the repo's own workflows runs what `ci` already runs.
+- **Detect** reads the repo's `package.json` files, `.nvmrc` and `.github`, with no install, and works out the rest of the run. It fails, with every problem at once, when an [input](#inputs) is missing, invalid or doesn't fit the repo, when no Node version suits every package's `engines.node` or none sets a lowest version, or when a workflow still references a `gha-workflows` repo. It warns when one of the repo's own workflows runs the tests or the pack check.
 - **Scan** checks the commit Detect resolved, with no install:
   - **Secrets**: a TruffleHog pinned by version and SHA-256. A secret its provider confirms is live fails the run; any other is a warning. A pull request is scanned from its base; everything else, the weekly schedule included, over the full history, every branch the checkout holds included. A file that a merge commit changed itself, such as a resolved conflict, is scanned whole, so it can bring up an older secret again.
   - **npm audit**: a high or critical advisory in the lockfile's runtime dependencies fails the run. The audit asks npm's public registry, whatever the repo's `.npmrc` says, and reads `npm-shrinkwrap.json` in place of `package-lock.json` when there is one, as npm does.
-- **Checks** runs `npm run verify -- --ci` on every OS and Node version the repo tests. That is [`repo-tools verify`](https://github.com/karmaniverous/repo-tools#verify) without the pack check and the docs, which the next jobs run once.
-- **Pack**, in a repo that publishes a package, runs the root `npm run build` on the lowest Node version the repo supports, then `repo-tools pack-check`.
-- **Extra checks** are the repo's own, one job per check and OS, named after the check.
-- **Docs**, in a repo whose root `package.json` has a `docs` script, runs `npm run docs` and fails when that writes no new `docs/index.html`.
+- **Checks** runs the `package-commands` on every OS and Node version the repo tests. In a repo that publishes a package, one of these jobs then runs [`repo-tools pack-check`](https://github.com/karmaniverous/repo-tools#pack-check) on what the commands built: on the first OS listed (Linux by default), the one whose Node version is the floor, or else the first version listed.
+- **Docs** runs the `docs-commands`, if there are any, on Linux and the Node version in `.nvmrc` (or else the last one Checks tests), and fails when they write no new `docs/index.html`.
 - **Publish Docs** deploys that site to GitHub Pages on a regular release tag (`1.2.3`, or `core/1.2.3` for the package in a folder named `core`), once every other job passed. A prerelease tag publishes nothing. Sites go live in the order their runs get there, so after pushing several tags at once, check that the newest commit's site is the one showing, and re-run its Publish Docs job if not (within a week; after that, re-run it all). GitHub starts no run at all for more than three tags in one push.
 - **Result** gives the run its verdict.
-
-Pack, Extra checks and Docs run on Linux, unless an extra check names another OS. The jobs that need one Node version use the one in `.nvmrc`, or else the last one Checks tests.
 
 ### What can't be set from a workflow
 
 - **Publishing docs** needs GitHub Pages set to deploy from GitHub Actions (Settings, Pages), and the `github-pages` environment to accept the release tags (Settings, Environments): GitHub lets only the default branch deploy there until you add the tag rules `*.*.*` and `*/*.*.*`.
 - **GitHub Packages**: when the repo's `.npmrc` names `npm.pkg.github.com`, the install reads it with the run's own token, so the package must give the repo read access. For a package that can't, such as another organization's private one, add a `READ_PACKAGES_TOKEN` secret, which the install then uses instead. Either one outranks a token line for `npm.pkg.github.com` in the `.npmrc`. Give the secret a token that can only read packages, because dependencies' install scripts can see it. GitHub gives a pull request from a fork no secrets, and one from Dependabot only Dependabot's, so add it there too. `secrets: inherit` passes it on; a caller with another owner passes it by name.
 
-## The `ci` key
+## Inputs
 
-Settings live in the root `package.json`. Every one is optional, and an unknown one is an error.
+The caller's `with:` block. Each input is a JSON array in a string.
 
-```json
-"ci": {
-  "nodeVersions": ["24.22.2", "24"],
-  "os": ["ubuntu-latest", "windows-latest"],
-  "extraChecks": [
-    {
-      "name": "Plugin",
-      "os": ["ubuntu-latest"],
-      "setupCommands": ["npm install --global some-cli"],
-      "commands": ["npm run validate:plugin"]
-    }
-  ],
-  "deploy": "none",
-  "pack": { "forbidden": ["**/*.test.*"] }
-}
+| Input | Meaning | Left out |
+| --- | --- | --- |
+| `package-commands` | The commands that check the repo and build what it publishes | an error: `'[]'` runs none |
+| `docs-commands` | The commands that build the docs site into `docs/` | an error when the root `package.json` has a `docs` script, where `'[]'` builds none; a repo without the script must leave it out |
+| `node-versions` | The Node versions to test, on every OS | the `engines.node` floor and `.nvmrc` (one entry if equal) |
+| `os` | The runners to test on: `ubuntu-latest`, `windows-latest` | both |
+
+```yaml
+with:
+  package-commands: >-
+    [
+      "npm run verify",
+      "npm run test:e2e"
+    ]
+  docs-commands: '["npm run build", "npm run docs"]'
+  node-versions: '["22.13.0", "24"]'
+  os: '["windows-latest"]'
 ```
 
-| Setting        | Meaning                                                                                                          | Default                                                     |
-| -------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `nodeVersions` | The Node versions to test, on every OS                                                                           | the `engines.node` floor and `.nvmrc` (one entry if equal)  |
-| `os`           | The runners to test on: `ubuntu-latest`, `windows-latest`                                                        | both                                                        |
-| `extraChecks`  | The repo's own checks: `name` and `commands`, with optional `setupCommands` and `os`                             | none; an extra check runs on `ubuntu-latest` unless it says |
-| `deploy`       | The deploy target. `amplify` and `serverless` are reserved and refused                                           | `none`                                                      |
-| `pack`         | Settings of [`repo-tools pack-check`](https://github.com/karmaniverous/repo-tools#pack-check): `forbidden` globs | none                                                        |
-
-The commands run in Bash on both OSes, each in a shell of its own at the repo root, and stop at the first that fails. `setupCommands` run once Node is set up and before the repo's install.
+`ci` never guesses a command: a job that skipped a script the repo doesn't have would pass having checked nothing. The commands run in Bash on both OSes, each in a shell of its own at the repo root, and stop at the first that fails. Each job starts from a fresh install, so a job's commands must build whatever they need.
 
 The **floor** is the lowest Node version that every package's `engines.node` accepts, the root's included; a template package is left out.
 
@@ -116,7 +109,7 @@ Two optional files at the repo root:
 
 ## Deploying
 
-The workflow deploys nothing but docs: `none` is the only deploy target so far. A repo that deploys adds a workflow of its own, built from three actions that know nothing about the target:
+The workflow deploys nothing but docs. A repo that deploys adds a workflow of its own, built from three actions that know nothing about the target:
 
 ```yaml
 name: Deploy
@@ -175,18 +168,18 @@ jobs:
 
 The actions work on Linux and Windows and can be used on their own. Each `action.yml` documents its inputs and outputs.
 
-| Action                                                        | What it does                                                                           |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| [`ci-detect`](.github/actions/ci-detect/action.yml)           | Plans a run. Takes its config from the `ci` key, or as JSON in its `config` input      |
-| [`ci-secret-scan`](.github/actions/ci-secret-scan/action.yml) | Scans git history for secrets. Needs a checkout with `fetch-depth: 0`                  |
-| [`ci-npm-audit`](.github/actions/ci-npm-audit/action.yml)     | Audits the lockfile's runtime dependencies                                             |
-| [`ci-setup`](.github/actions/ci-setup/action.yml)             | Sets up Node with npm's cache and installs the repo                                    |
-| [`ci-pack`](.github/actions/ci-pack/action.yml)               | Builds the repo and checks what it publishes. Run `ci-setup` first                     |
-| [`ci-docs`](.github/actions/ci-docs/action.yml)               | Builds the docs site, and uploads it for GitHub Pages when asked. Run `ci-setup` first |
-| [`ci-result`](.github/actions/ci-result/action.yml)           | Fails unless every planned job succeeded. Run it with `if: always()`                   |
-| [`ci-environment`](.github/actions/ci-environment/action.yml) | Maps the branch to its environment, and says whether the run may deploy                |
-| [`ci-deploy-gate`](.github/actions/ci-deploy-gate/action.yml) | Waits while the target has too many deploys in progress                                |
-| [`ci-superseded`](.github/actions/ci-superseded/action.yml)   | Fails a re-run whose branch has moved on                                               |
+| Action | What it does |
+| --- | --- |
+| [`ci-detect`](.github/actions/ci-detect/action.yml) | Checks the workflow's inputs against the repo, and plans the run |
+| [`ci-secret-scan`](.github/actions/ci-secret-scan/action.yml) | Scans git history for secrets. Needs a checkout with `fetch-depth: 0` |
+| [`ci-npm-audit`](.github/actions/ci-npm-audit/action.yml) | Audits the lockfile's runtime dependencies |
+| [`ci-setup`](.github/actions/ci-setup/action.yml) | Sets up Node with npm's cache and installs the repo |
+| [`ci-pack`](.github/actions/ci-pack/action.yml) | Checks the tarballs of what the repo publishes. Run `ci-setup` and the build first |
+| [`ci-docs`](.github/actions/ci-docs/action.yml) | Builds the docs site with the script it is given, and uploads it for GitHub Pages when asked. Run `ci-setup` first |
+| [`ci-result`](.github/actions/ci-result/action.yml) | Fails unless every planned job succeeded. Run it with `if: always()` |
+| [`ci-environment`](.github/actions/ci-environment/action.yml) | Maps the branch to its environment, and says whether the run may deploy |
+| [`ci-deploy-gate`](.github/actions/ci-deploy-gate/action.yml) | Waits while the target has too many deploys in progress |
+| [`ci-superseded`](.github/actions/ci-superseded/action.yml) | Fails a re-run whose branch has moved on |
 
 ## Versions
 
@@ -194,8 +187,7 @@ Every release has a tag of its own, such as `1.2.3`, that never moves. The major
 
 These are what a major version protects. Removing or renaming one, or changing what it means, takes a new major:
 
-- the `ci` keys, and the files under [Exceptions](#exceptions);
-- the scripts the jobs run: `verify`, `build` and `docs`;
+- the workflow's [inputs](#inputs), and the files under [Exceptions](#exceptions);
 - the job names, `ci / Result` above all;
 - the permissions and secrets a caller passes;
 - the actions' inputs and outputs.
@@ -214,7 +206,7 @@ npm run major 1.2.3
 
 **To roll back**, run that second command with the version to go back to. A run that already failed on the bad release needs "Re-run all jobs": GitHub's "Re-run failed jobs" keeps the release it started with.
 
-A prerelease (`npm run release:pre -- 1.3.0-0`) moves no major tag, and `npm run major` refuses it. To try one, pin its tag in one repo's caller, on a branch. `repo-tools sync --check` refuses any pin but `v1` and is the first step of `verify`, so Checks fails there; judge the trial by the other jobs.
+A prerelease (`npm run release:pre -- 1.3.0-0`) moves no major tag, and `npm run major` refuses it. To try one, pin its tag in one repo's caller, on a branch.
 
 ## Development
 

@@ -5,10 +5,6 @@ inputs:
   node-version:
     description: The Node version, as actions/setup-node takes it.
     required: true
-  setup:
-    description: A Bash script to run after Node is set up and before the install.
-    required: false
-    default: ''
   token:
     description: The token that reads GitHub Packages. The install gets it only when the repo's .npmrc names npm.pkg.github.com, and nothing after the install does.
     required: false
@@ -28,11 +24,6 @@ runs:
         cache-dependency-path: |
           ${{ inputs.working-directory }}/package-lock.json
           ${{ inputs.working-directory }}/npm-shrinkwrap.json
-    - name: Setup commands
-      if: inputs.setup != ''
-      shell: bash
-      working-directory: ${{ inputs.working-directory }}
-      run: ${{ inputs.setup }}
     - name: Install
       shell: bash
       working-directory: ${{ inputs.working-directory }}

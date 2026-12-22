@@ -6,33 +6,9 @@
   "bugs": {
     "url": "https://github.com/karmaniverous/ci/issues"
   },
-  "ci": {
-    "extraChecks": [
-      {
-        "commands": [
-          "npx tsx scripts/secret-scan-e2e.ts"
-        ],
-        "name": "Secret scan end to end",
-        "os": [
-          "ubuntu-latest",
-          "windows-latest"
-        ]
-      },
-      {
-        "commands": [
-          "npx tsx scripts/npm-audit-e2e.ts"
-        ],
-        "name": "npm audit end to end",
-        "os": [
-          "ubuntu-latest",
-          "windows-latest"
-        ]
-      }
-    ]
-  },
   "dependencies": {
     "@actions/core": "^3.0.1",
-    "@karmaniverous/repo-tools": "file:vendor/karmaniverous-repo-tools-0.0.0-6079890.tgz",
+    "@karmaniverous/repo-tools": "file:vendor/karmaniverous-repo-tools-0.0.0-ab1600f.tgz",
     "semver": "^7.8.6",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
@@ -69,17 +45,19 @@
   },
   "scripts": {
     "bundle": "tsx scripts/bundle.ts",
-    "changelog": "git-cliff --config node_modules/@karmaniverous/repo-tools/cliff.toml --github-repo karmaniverous/ci --tag-pattern \"^[0-9]\" -o CHANGELOG.md",
-    "format:check": "prettier --check .",
+    "changelog": "repo-tools changelog",
+    "format": "prettier --check .",
+    "format:fix": "prettier --write .",
     "knip": "knip",
     "lint": "eslint --max-warnings 0 .",
     "lint:fix": "eslint --fix --max-warnings 0 .",
     "major": "tsx scripts/move-major.ts",
     "release": "dotenvx run -f .env.local -- release-it",
     "release:pre": "dotenvx run -f .env.local -- release-it --github.preRelease --preRelease --no-git.requireBranch",
+    "sync": "repo-tools sync",
     "test": "vitest run",
     "typecheck": "tsc",
-    "verify": "repo-tools verify",
+    "verify": "npm run sync -- --check && npm run format && npm run lint && npm run typecheck && npm run knip && npm run test && npm run build --if-present && npm run docs --if-present && npm run verify:repo --if-present",
     "verify:repo": "tsx scripts/verify-repo.ts"
   },
   "type": "module",

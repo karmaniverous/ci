@@ -26,6 +26,13 @@ jobs:
   ci:
     uses: ./.github/workflows/ci.yml
     secrets: inherit
+    with:
+      package-commands: >-
+        [
+          "npm run verify",
+          "npx tsx scripts/secret-scan-e2e.ts",
+          "npx tsx scripts/npm-audit-e2e.ts"
+        ]
 
   # What the ci job can't show: the actions run as actions, on both OSes, and
   # the ones this repo has no use for run on repos made for them.
@@ -49,12 +56,15 @@ jobs:
       - id: detect
         uses: $/.github/actions/ci-detect
         with:
-          config: '{ "os": ["windows-latest"], "nodeVersions": ["24"] }'
+          package-commands: '["echo a", "echo b"]'
+          node-versions: '["24"]'
+          os: '["windows-latest"]'
       - id: refused
         continue-on-error: true
         uses: $/.github/actions/ci-detect
         with:
-          config: '{ "deploy": "serverless" }'
+          package-commands: '[]'
+          docs-commands: '["npm run docs"]'
       - id: secrets
         uses: $/.github/actions/ci-secret-scan
       - id: audit
@@ -67,7 +77,6 @@ jobs:
       - uses: $/.github/actions/ci-setup
         with:
           node-version: '24'
-          setup: echo ran > setup.txt
           working-directory: local/fixtures/library
       - uses: $/.github/actions/ci-setup
         with:
@@ -77,9 +86,13 @@ jobs:
         with:
           node-version: '24'
           working-directory: local/fixtures/registry
+      - run: npm run build
+        working-directory: local/fixtures/library
       - uses: $/.github/actions/ci-pack
         with:
           working-directory: local/fixtures/library
+      - run: npm run build
+        working-directory: local/fixtures/broken
       - id: broken-pack
         continue-on-error: true
         uses: $/.github/actions/ci-pack
@@ -87,18 +100,21 @@ jobs:
           working-directory: local/fixtures/broken
       - uses: $/.github/actions/ci-docs
         with:
+          script: npm run docs
           artifact: site-${{ matrix.os }}-${{ github.run_attempt }}
           working-directory: local/fixtures/library
       - id: no-site
         continue-on-error: true
         uses: $/.github/actions/ci-docs
         with:
+          script: npm run docs
           path: elsewhere
           working-directory: local/fixtures/library
       - id: stale-site
         continue-on-error: true
         uses: $/.github/actions/ci-docs
         with:
+          script: npm run docs
           working-directory: local/fixtures/registry
       - uses: $/.github/actions/ci-result
         with:
@@ -166,6 +182,7 @@ jobs:
       - name: Check the outcomes
         env:
           MATRIX: ${{ steps.detect.outputs.matrix }}
+          SCRIPT: ${{ steps.detect.outputs.package-script }}
           SHA: ${{ steps.detect.outputs.sha }}
           REFUSED: ${{ steps.refused.outcome }}
           BROKEN_PACK: ${{ steps.broken-pack.outcome }}
@@ -175,7 +192,8 @@ jobs:
           VERIFIED: ${{ steps.secrets.outputs.verified }}
         run: |
           set -x
-          [ "$MATRIX" = '{"include":[{"os":"windows-latest","node":"24"}]}' ]
+          [ "$MATRIX" = '{"include":[{"os":"windows-latest","node":"24","pack":false}]}' ]
+          [ "$(bash -ec "$SCRIPT")" = $'a\nb' ]
           [ "$SHA" = "$(git rev-parse HEAD)" ]
           [ "$REFUSED" = failure ]
           [ "$VERIFIED" = 0 ]
@@ -184,6 +202,6 @@ jobs:
           [ "$STALE_SITE" = failure ]
           [ "$SKIPPED" = failure ]
           cd local/fixtures
-          [ "$(cat library/installed.json)" = '{"setup":true,"registryToken":false,"strayToken":false}' ]
-          [ "$(cat broken/installed.json)" = '{"setup":false,"registryToken":false,"strayToken":false}' ]
-          [ "$(cat registry/installed.json)" = '{"setup":false,"registryToken":true,"strayToken":false}' ]
+          [ "$(cat library/installed.json)" = '{"registryToken":false,"strayToken":false}' ]
+          [ "$(cat broken/installed.json)" = '{"registryToken":false,"strayToken":false}' ]
+          [ "$(cat registry/installed.json)" = '{"registryToken":true,"strayToken":false}' ]

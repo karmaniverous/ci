@@ -69,7 +69,7 @@ export const actionRunner =
     return {
       ...result,
       outputs: Object.fromEntries(
-        [...output.matchAll(/^(.+)<<(\S+)\r?\n(.*)\r?\n\2$/gm)].map(
+        [...output.matchAll(/^(.+)<<(\S+)\r?\n([^]*?)\r?\n\2$/gm)].map(
           ([, name, , value]) => [name, value],
         ),
       ),
