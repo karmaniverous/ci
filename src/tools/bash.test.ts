@@ -31,9 +31,10 @@ describe('findBash', () => {
     ).toBe('bash');
   });
 
-  it("takes the path's Bash elsewhere, without asking Git", async () => {
+  it("takes the path's Bash elsewhere", async () => {
+    const git = await tempRepo({ 'bin/bash.exe': '' });
     expect(
-      await findBash('linux', () => Promise.reject(new Error('asked Git'))),
+      await findBash('linux', () => Promise.resolve(join(git, execPath))),
     ).toBe('bash');
   });
 
