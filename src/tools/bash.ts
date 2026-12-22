@@ -1,6 +1,6 @@
 /**
- * Runs Bash scripts with the shell GitHub's `shell: bash` uses. Spawns
- * processes.
+ * Finds the Bash to run scripts with, and holds the options GitHub's
+ * `shell: bash` gives it. Spawns Git.
  *
  * @module
  */
@@ -14,7 +14,8 @@ export const BASH_ARGS = ['--noprofile', '--norc', '-eo', 'pipefail'] as const;
 
 /**
  * Find Bash. On Windows that is Git's: the `bash` on the path can be the one
- * that starts WSL, which may have no Linux to start.
+ * that starts WSL, which may have no Linux to start. Git's starts a second
+ * Bash and waits, so stopping it on a timeout can leave the script running.
  *
  * @param platform - The operating system; this one by default.
  * @param gitExecPath - Gets the folder of Git's own programs, three below Git's root.
