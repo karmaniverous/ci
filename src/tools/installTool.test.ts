@@ -33,10 +33,12 @@ const checksumOf = (bytes: Buffer) =>
 const install = async (
   files: Readonly<Partial<Record<string, string | Buffer>>>,
   urls: string[] = [],
+  delays: number[] = [],
 ) =>
   installTool(demo, {
     into: await tempRepo(),
     platform: 'linux-x64',
+    retries: { delays },
     download: (url) => {
       urls.push(url);
       const content = files[basename(url)];
@@ -80,6 +82,12 @@ describe('installTool', () => {
         [checksumsFile]: `${'0'.repeat(64)}  x${file}\n`,
       }),
     ).rejects.toThrow(`publishes no checksum for ${file}`);
+  });
+
+  it('tries a failed download again', async () => {
+    const urls: string[] = [];
+    await expect(install({}, urls, [0, 0])).rejects.toThrow('HTTP 404');
+    expect(urls).toHaveLength(3);
   });
 
   it('reports a failed download', async () => {

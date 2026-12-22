@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { retry, type RetryOptions } from './retry.ts';
 import { runOrThrow } from './run.ts';
 
 /** A tool pinned to one GitHub release, with GoReleaser's file names. */
@@ -32,6 +33,8 @@ export interface InstallOptions {
   platform?: string;
   /** The download function; `fetch` by default. */
   download?: (url: string) => Promise<Response>;
+  /** How a failed download is retried. */
+  retries?: RetryOptions;
 }
 
 /** Windows' own tar unpacks zip and `C:` paths; the one Git ships does neither. */
@@ -61,20 +64,22 @@ export const installTool = async (
     into,
     platform = `${process.platform}-${process.arch}`,
     download = (from) => fetch(from),
+    retries,
   }: InstallOptions,
 ): Promise<string> => {
   const archive = archives[platform];
   if (archive === undefined)
     throw new Error(`No ${name} archive for ${platform}`);
-  const get = async (file: string) => {
-    const url = `https://github.com/${repo}/releases/download/v${version}/${file}`;
-    const response = await download(url);
-    if (!response.ok)
-      throw new Error(
-        `Cannot download ${url}: HTTP ${String(response.status)}`,
-      );
-    return Buffer.from(await response.arrayBuffer());
-  };
+  const get = (file: string) =>
+    retry(async () => {
+      const url = `https://github.com/${repo}/releases/download/v${version}/${file}`;
+      const response = await download(url);
+      if (!response.ok)
+        throw new Error(
+          `Cannot download ${url}: HTTP ${String(response.status)}`,
+        );
+      return Buffer.from(await response.arrayBuffer());
+    }, retries);
 
   const file = `${name}_${version}_${archive}`;
   const checksums = await get(`${name}_${version}_checksums.txt`);
