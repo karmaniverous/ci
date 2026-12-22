@@ -6,10 +6,10 @@ The one CI for karmaniverous repos: a reusable workflow, and the actions it is b
 
 ## Jobs
 
-- **Detect** reads the repo's `package.json` files, `.nvmrc` and `.github`, with no install, and works out the rest of the run. It fails, with every problem at once, when the `ci` key is invalid, when no Node version suits every package's `engines.node`, or when a workflow still references a `gha-workflows` repo. It warns when one of the repo's own workflows runs what `ci` already runs.
+- **Detect** reads the repo's `package.json` files, `.nvmrc` and `.github`, with no install, and works out the rest of the run. It fails, with every problem at once, when the `ci` key is invalid, when no Node version suits every package's `engines.node` or none sets a lowest version, or when a workflow still references a `gha-workflows` repo. It warns when one of the repo's own workflows runs what `ci` already runs.
 - **Scan** checks the commit Detect resolved, with no install:
-  - **Secrets**: a pinned TruffleHog, checked against its release's checksums. A secret its provider confirms is live fails the run; any other is a warning. A pull request is scanned from its base; everything else, the weekly schedule included, over the full history.
-  - **npm audit**: a high or critical advisory in the lockfile's runtime dependencies fails the run.
+  - **Secrets**: a pinned TruffleHog, checked against its release's checksums. A secret its provider confirms is live fails the run; any other is a warning. A pull request is scanned from its base; everything else, the weekly schedule included, over the full history, every branch the checkout holds included. A file that a merge commit changed itself is scanned too.
+  - **npm audit**: a high or critical advisory in the lockfile's runtime dependencies fails the run. The audit asks npm's public registry, whatever the repo's `.npmrc` says.
 
 ## The `ci` key
 
@@ -46,8 +46,8 @@ The **floor** is the lowest Node version that every package's `engines.node` acc
 
 Two optional files at the repo root:
 
-- **`.trufflehog-exclude`**: paths the secret scan leaves out, one regular expression per line; blank lines and `#` comments are ignored. npm lockfiles and TypeDoc's search index are always left out. Revoke a live secret first: excluding it hides it, and it still works.
-- **`.npm-audit-exceptions.json`**: advisories the repo accepts for now. All three fields are required. After `expires` the advisory fails again, and an entry the audit no longer reports is a warning.
+- **`.trufflehog-exclude`**: paths the secret scan leaves out, one regular expression per line; blank lines and `#` comments are ignored. npm lockfiles and TypeDoc's search index are always left out. Revoke a live secret first: excluding it hides it, and it still works. TruffleHog also skips any line with a `trufflehog:ignore` comment, so look for those in review.
+- **`.npm-audit-exceptions.json`**: advisories the repo accepts for now. All three fields are required. After `expires` the advisory fails again, and an entry that is no longer needed is a warning.
 
   ```json
   [

@@ -73,8 +73,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: The secret scan fails on a live secret and warns on a dead one
+      - name: The secret scan fails on a live secret, wherever it is, and warns on a dead one
         run: npx tsx scripts/secret-scan-e2e.ts
+      - name: The audit fails on a critical advisory, whatever the repo's .npmrc says
+        run: npx tsx scripts/npm-audit-e2e.ts
       - id: detect
         uses: $/.github/actions/ci-detect
         with:
