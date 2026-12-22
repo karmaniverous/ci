@@ -4,39 +4,22 @@
  *
  * @module
  */
-import { readFile } from 'node:fs/promises';
-
 import * as core from '@actions/core';
 import { formatDetection } from '@karmaniverous/repo-tools';
 
+import { readEvent } from '../actions/event.ts';
 import { log } from '../actions/log.ts';
-import { parseJsonOrThrow } from '../actions/parseOrThrow.ts';
 import { report } from '../actions/report.ts';
 import { runAction } from '../actions/runAction.ts';
 import { runOrThrow } from '../tools/run.ts';
 import { detect } from './detect.ts';
-import { eventPayloadSchema } from './event.ts';
-
-const env = (name: string): string => {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} is not set; run this in GitHub Actions`);
-  return value;
-};
 
 await runAction(async () => {
   const root = core.getInput('working-directory') || '.';
   const { findings, plan } = await detect({
     root,
     config: core.getInput('config'),
-    event: {
-      name: env('GITHUB_EVENT_NAME'),
-      ref: env('GITHUB_REF'),
-      payload: parseJsonOrThrow(
-        eventPayloadSchema,
-        await readFile(env('GITHUB_EVENT_PATH'), 'utf8'),
-        'event payload',
-      ),
-    },
+    event: await readEvent(),
   });
   report(findings);
   if (plan === undefined) return;

@@ -6,4 +6,8 @@
  */
 import { createVitestConfig } from '@karmaniverous/repo-tools/vitest';
 
-export default createVitestConfig({ root: import.meta.dirname });
+export default createVitestConfig({
+  root: import.meta.dirname,
+  // Tests here start many git and Node processes, which a busy Windows runner does slowly.
+  test: { testTimeout: 30_000 },
+});

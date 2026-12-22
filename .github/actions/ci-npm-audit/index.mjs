@@ -782,7 +782,7 @@ function findInPath(tool) {
 }
 
 // node_modules/@actions/exec/lib/toolrunner.js
-import { setTimeout } from "timers";
+import { setTimeout as setTimeout2 } from "timers";
 var __awaiter5 = function(thisArg, _arguments, P, generator) {
   function adopt(value) {
     return value instanceof P ? value : new P(function(resolve2) {
@@ -1191,7 +1191,7 @@ var ExecState = class _ExecState extends events.EventEmitter {
     if (this.processClosed) {
       this._setResult();
     } else if (this.processExited) {
-      this.timeout = setTimeout(_ExecState.HandleTimeout, this.delay, this);
+      this.timeout = setTimeout2(_ExecState.HandleTimeout, this.delay, this);
     }
   }
   _debug(message) {
@@ -21305,21 +21305,21 @@ var parseJsonOrThrow = (schema, text, where) => {
 };
 
 // src/tools/retry.ts
-import { setTimeout as setTimeout2 } from "node:timers/promises";
+import { setTimeout as setTimeout3 } from "node:timers/promises";
 var retry = async (step, { delays = [2e3, 1e4], log: log2 } = {}) => {
   for (const delay of delays)
     try {
       return await step();
     } catch (error63) {
       log2?.(`${messageOf(error63)}; trying again`);
-      await setTimeout2(delay);
+      await setTimeout3(delay);
     }
   return step();
 };
 
 // src/tools/run.ts
 import { spawn as spawn2 } from "node:child_process";
-var run = (command2, args = [], { input: input2, encoding = "utf8", ...options } = {}) => new Promise((resolve2, reject) => {
+var run = (command2, args = [], { input: input2, encoding = "utf8", timeout, ...options } = {}) => new Promise((resolve2, reject) => {
   const child2 = spawn2(command2, args, {
     ...options,
     stdio: ["pipe", "pipe", "pipe"]
@@ -21331,12 +21331,24 @@ var run = (command2, args = [], { input: input2, encoding = "utf8", ...options }
       output2[stream] += chunk;
     });
   }
+  const timer = timeout === void 0 ? void 0 : setTimeout(() => {
+    child2.kill("SIGKILL");
+    child2.stdout.destroy();
+    child2.stderr.destroy();
+    reject(
+      new Error(
+        `${command2} took over ${String(timeout / 1e3)} seconds`
+      )
+    );
+  }, timeout);
   child2.stdin.on("error", () => void 0);
   child2.stdin.end(input2, encoding);
   child2.on("error", (error63) => {
+    clearTimeout(timer);
     reject(new Error(`Cannot run ${command2}`, { cause: error63 }));
   });
   child2.on("close", (code) => {
+    clearTimeout(timer);
     resolve2({ code, ...output2 });
   });
 });

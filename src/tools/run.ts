@@ -27,6 +27,8 @@ export interface RunOptions {
   input?: string;
   /** How input and output are encoded; UTF-8 by default. */
   encoding?: BufferEncoding;
+  /** The longest it may take, in milliseconds; no limit by default. */
+  timeout?: number;
 }
 
 /**
@@ -36,12 +38,12 @@ export interface RunOptions {
  * @param args - Its arguments; none with `shell`.
  * @param options - Working directory, shell, input and encoding.
  * @returns Its exit code and output, whatever the code.
- * @throws Error when it can't be started.
+ * @throws Error when it can't be started or takes too long.
  */
 export const run = (
   command: string,
   args: readonly string[] = [],
-  { input, encoding = 'utf8', ...options }: RunOptions = {},
+  { input, encoding = 'utf8', timeout, ...options }: RunOptions = {},
 ): Promise<RunResult> =>
   new Promise((resolve, reject) => {
     const child = spawn(command, args, {
@@ -55,13 +57,30 @@ export const run = (
         output[stream] += chunk;
       });
     }
+    const timer =
+      timeout === undefined
+        ? undefined
+        : setTimeout(() => {
+            // A command can ignore SIGTERM, and what it started may live on and
+            // hold its output open. Either would keep this process running.
+            child.kill('SIGKILL');
+            child.stdout.destroy();
+            child.stderr.destroy();
+            reject(
+              new Error(
+                `${command} took over ${String(timeout / 1_000)} seconds`,
+              ),
+            );
+          }, timeout);
     // A command that exits early closes its input; its exit code says why.
     child.stdin.on('error', () => undefined);
     child.stdin.end(input, encoding);
     child.on('error', (error) => {
+      clearTimeout(timer);
       reject(new Error(`Cannot run ${command}`, { cause: error }));
     });
     child.on('close', (code) => {
+      clearTimeout(timer);
       resolve({ code, ...output });
     });
   });

@@ -12,10 +12,13 @@ const root = resolve(import.meta.dirname, '..');
 
 /** Each action's entry point. */
 const entries: Readonly<Record<string, string>> = {
+  'ci-deploy-gate': 'src/deployGate/index.ts',
   'ci-detect': 'src/detect/index.ts',
+  'ci-environment': 'src/environment/index.ts',
   'ci-npm-audit': 'src/npmAudit/index.ts',
   'ci-result': 'src/result/index.ts',
   'ci-secret-scan': 'src/secretScan/index.ts',
+  'ci-superseded': 'src/superseded/index.ts',
 };
 
 /** One action's bundle. */

@@ -110,6 +110,59 @@ jobs:
         with:
           needs: '{ "scan": { "result": "skipped" } }'
           planned: '["scan"]'
+      - id: environment
+        uses: $/.github/actions/ci-environment
+        with:
+          environments: '{ "main": "prod", "**": "test-only" }'
+      - id: commits
+        run: |
+          echo "oldest=$(git rev-list --max-parents=0 HEAD | tail -n 1)" >> "$GITHUB_OUTPUT"
+          echo "newest=$(git ls-remote origin refs/heads/main | cut -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: $/.github/actions/ci-superseded
+        with:
+          attempt: '2'
+          branch: main
+          sha: ${{ steps.commits.outputs.newest }}
+      - id: superseded
+        continue-on-error: true
+        uses: $/.github/actions/ci-superseded
+        with:
+          attempt: '2'
+          branch: main
+          sha: ${{ steps.commits.outputs.oldest }}
+      # The command is Bash on both OSes.
+      - id: turn
+        uses: $/.github/actions/ci-deploy-gate
+        with:
+          command: '[[ -d .github ]] && cat <(echo 1)'
+          limit: '2'
+      - id: no-turn
+        uses: $/.github/actions/ci-deploy-gate
+        with:
+          command: echo 1
+          limit: '1'
+          wait-minutes: '0'
+      - name: Check the deploy actions
+        env:
+          ENVIRONMENT: ${{ steps.environment.outputs.environment }}
+          DEPLOY: ${{ steps.environment.outputs.deploy }}
+          RUN: ${{ github.event_name }} ${{ github.ref_type }} ${{ github.base_ref || github.ref_name }}
+          SUPERSEDED: ${{ steps.superseded.outcome }}
+          TURN: ${{ steps.turn.outputs.timed-out }}
+          NO_TURN: ${{ steps.no-turn.outputs.timed-out }}
+        run: |
+          set -x
+          case "$RUN" in
+            'pull_request branch main') expected='prod false' ;;
+            'pull_request branch '*) expected='test-only false' ;;
+            *' branch main') expected='prod true' ;;
+            *' branch '*) expected='test-only true' ;;
+            *) expected=' false' ;;
+          esac
+          [ "$ENVIRONMENT $DEPLOY" = "$expected" ]
+          [ "$SUPERSEDED" = failure ]
+          [ "$TURN" = false ]
+          [ "$NO_TURN" = true ]
       - name: Check the outcomes
         env:
           MATRIX: ${{ steps.detect.outputs.matrix }}

@@ -1,19 +1,12 @@
-import { resolve } from 'node:path';
-
 import { describe, expect, it } from 'vitest';
 
-import { run } from '../tools/run.ts';
+import { actionRunner } from '../testing/actionRunner.ts';
+import { useTempRepos } from '../testing/tempRepo.ts';
 
-/** Run the committed bundle as the runner does. */
+const result = actionRunner('ci-result', useTempRepos());
+
 const runAction = (needs: object, planned: string) =>
-  run(process.execPath, [resolve('.github/actions/ci-result/index.mjs')], {
-    env: {
-      ...process.env,
-      INPUT_NEEDS: JSON.stringify(needs),
-      INPUT_PLANNED: planned,
-      NODE_OPTIONS: '',
-    },
-  });
+  result({ inputs: { needs: JSON.stringify(needs), planned } });
 const passed = { result: 'success', outputs: { sha: 'abc' } };
 
 describe('ci-result', () => {

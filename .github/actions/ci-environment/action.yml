@@ -1,0 +1,19 @@
+name: ci-environment
+description: Maps the run's branch to the environment it deploys to, and says whether this run may deploy there.
+
+inputs:
+  environments:
+    description: A JSON object from each branch, or pattern with * or **, to its environment's name. A * in the name stands for what the pattern's one wildcard matched.
+    required: true
+
+outputs:
+  branch:
+    description: The run's branch, or a pull request's base branch; empty for a tag.
+  environment:
+    description: The branch's environment; empty when it has none.
+  deploy:
+    description: true for a push to a branch with an environment, or a manual run of one; otherwise false.
+
+runs:
+  using: node24
+  main: index.mjs

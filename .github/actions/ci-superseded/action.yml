@@ -1,0 +1,24 @@
+name: ci-superseded
+description: Fails a re-run whose branch has moved on, so that it can't deploy an old commit over a newer one. A first attempt always passes. Needs the contents read permission.
+
+inputs:
+  branch:
+    description: The branch the run deploys.
+    required: false
+    default: ${{ github.ref_name }}
+  sha:
+    description: The commit the run deploys.
+    required: false
+    default: ${{ github.sha }}
+  attempt:
+    description: The run's attempt; 1 skips the check. Pass 2 to check first attempts too.
+    required: false
+    default: ${{ github.run_attempt }}
+  token:
+    description: A token that can read the repo's contents.
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: node24
+  main: index.mjs

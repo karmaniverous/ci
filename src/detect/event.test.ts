@@ -26,7 +26,7 @@ describe('planEvent', () => {
         {
           name: 'pull_request',
           ref: 'refs/pull/1/merge',
-          payload: { pull_request: { base: { sha: 'abc' } } },
+          payload: { pull_request: { base: { ref: 'main', sha: 'abc' } } },
         },
         [],
       ),

@@ -1,54 +1,33 @@
-import { mkdir, readFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-
 import { describe, expect, it } from 'vitest';
 
+import { actionRunner } from '../testing/actionRunner.ts';
 import { git, useGitRepos } from '../testing/gitRepo.ts';
 import { type RepoFiles, useTempRepos } from '../testing/tempRepo.ts';
-import { run } from '../tools/run.ts';
 
 const tempRepo = useTempRepos();
 const gitRepo = useGitRepos(tempRepo);
-const bundle = resolve('.github/actions/ci-detect/index.mjs');
+const detect = actionRunner('ci-detect', tempRepo);
 
-/** Run the committed bundle as the runner does: inputs, event and outputs in the environment. */
 const runAction = async (files: RepoFiles) => {
   const root = await gitRepo({ '.nvmrc': '24', ...files });
-  const runner = await tempRepo({
-    'event.json': { pull_request: { base: { sha: 'abc' } } },
-    output: '',
-  });
-  await mkdir(join(runner, 'temp'));
-  const result = await run(process.execPath, [bundle], {
+  const result = await detect({
     cwd: root,
+    payload: { pull_request: { base: { ref: 'main', sha: 'abc' } } },
     env: {
-      ...process.env,
       GITHUB_EVENT_NAME: 'pull_request',
-      GITHUB_EVENT_PATH: join(runner, 'event.json'),
-      GITHUB_OUTPUT: join(runner, 'output'),
       GITHUB_REF: 'refs/pull/1/merge',
-      NODE_OPTIONS: '',
     },
   });
-  return {
-    ...result,
-    sha: await git(root, 'rev-parse', 'HEAD'),
-    output: await readFile(join(runner, 'output'), 'utf8'),
-  };
+  return { ...result, sha: await git(root, 'rev-parse', 'HEAD') };
 };
 
 describe('ci-detect', () => {
   it('sets its outputs from the repo and the event', async () => {
-    const { code, sha, output } = await runAction({
+    const { code, sha, outputs } = await runAction({
       'package.json': { name: 'lib', ci: { os: ['ubuntu-latest'] } },
     });
     expect(code).toBe(0);
-    const values = Object.fromEntries(
-      [...output.matchAll(/^(.+)<<(\S+)\r?\n(.*)\r?\n\2$/gm)].map(
-        ([, name, , value]) => [name, value],
-      ),
-    );
-    expect(values).toEqual({
+    expect(outputs).toEqual({
       sha,
       shape: 'root',
       publishable: '["."]',
@@ -76,11 +55,11 @@ describe('ci-detect', () => {
   });
 
   it('fails with an annotation and no outputs on a bad config', async () => {
-    const { code, stdout, output } = await runAction({
+    const { code, stdout, outputs } = await runAction({
       'package.json': { name: 'lib', ci: { deploy: 'amplify' } },
     });
     expect(code).toBe(1);
     expect(stdout).toContain('::error::package.json ci key');
-    expect(output).toBe('');
+    expect(outputs).toEqual({});
   });
 });

@@ -5,24 +5,8 @@
  * @module
  */
 import { prerelease, valid } from 'semver';
-import { z } from 'zod';
 
-/** The parts of the event payload that matter here. */
-export const eventPayloadSchema = z.looseObject({
-  pull_request: z
-    .looseObject({ base: z.looseObject({ sha: z.string() }) })
-    .optional(),
-});
-
-/** The event a run started from. */
-export interface RunEvent {
-  /** `GITHUB_EVENT_NAME`. */
-  name: string;
-  /** `GITHUB_REF`. */
-  ref: string;
-  /** The payload at `GITHUB_EVENT_PATH`. */
-  payload: z.infer<typeof eventPayloadSchema>;
-}
+import type { RunEvent } from '../actions/event.ts';
 
 /** What the event means for the run. */
 export interface EventPlan {
