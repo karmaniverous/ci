@@ -21534,7 +21534,7 @@ var mergeHistory = async (root, base, scratch) => {
   }
   if (merges.length === 0) return void 0;
   const dir = await mkdtemp(join4(scratch, "merges-"));
-  await git("init", "--bare", dir);
+  await git("init", "--bare", "--object-format=sha1", dir);
   const objects = await runOrThrow(
     "git",
     ["rev-parse", "--path-format=absolute", "--git-path", "objects"],

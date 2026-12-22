@@ -97,7 +97,8 @@ export const mergeHistory = async (
   if (merges.length === 0) return undefined;
 
   const dir = await mkdtemp(join(scratch, 'merges-'));
-  await git('init', '--bare', dir);
+  // The only format TruffleHog reads, whatever this git's default is.
+  await git('init', '--bare', '--object-format=sha1', dir);
   // The files' contents stay in the scanned repo's object store.
   const objects = await runOrThrow(
     'git',

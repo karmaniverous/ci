@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { git, useGitRepos } from '../testing/gitRepo.ts';
 import { useTempRepos } from '../testing/tempRepo.ts';
@@ -103,6 +103,10 @@ const conflicted = async () => {
 };
 
 describe('mergeHistory', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it.each(['its base', 'the full history'])(
     'records what a merge changed itself, from %s',
     async (from) => {
@@ -151,6 +155,13 @@ describe('mergeHistory', () => {
     await git(root, 'update-index', '--add', '--cacheinfo', `160000,${id},sub`);
     await slipIn(root, {});
     expect(await historyOf(root)).toBeUndefined();
+  });
+
+  it("works whatever git's default object format is", async () => {
+    const root = await gitRepo();
+    const merge = await slipIn(root, { x: 'text' });
+    vi.stubEnv('GIT_DEFAULT_HASH', 'sha256');
+    expect(await historyOf(root)).toEqual([{ merge, files: { x: 'text' } }]);
   });
 
   it('reads every file name', async () => {

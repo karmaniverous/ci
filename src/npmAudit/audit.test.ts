@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
@@ -64,8 +65,9 @@ describe('auditLockfile', () => {
   });
 
   it('audits a copy of the lockfile and manifests, and nothing else', async () => {
+    const outside = `ci-test-${randomUUID()}`;
     const parent = await tempRepo({
-      'ci-test-outside/package.json': {},
+      [`${outside}/package.json`]: {},
       'repo/.npmrc': 'offline=true',
       'repo/package.json': {},
       'repo/package-lock.json': {
@@ -75,7 +77,7 @@ describe('auditLockfile', () => {
           'packages/gone': {},
           'node_modules/dep': {},
           'packages/core/node_modules/dep': {},
-          '../ci-test-outside': {},
+          [`../${outside}`]: {},
         },
       },
       'repo/packages/core/package.json': {},
@@ -102,7 +104,7 @@ describe('auditLockfile', () => {
       'package.json',
       'packages/core/package.json',
     ]);
-    expect(existsSync(join(copy, '../ci-test-outside'))).toBe(false);
+    expect(existsSync(join(copy, '..', outside))).toBe(false);
     expect(existsSync(copy)).toBe(false);
   });
 });
