@@ -101,6 +101,10 @@ jobs:
       - uses: $/.github/actions/ci-pack
         with:
           working-directory: local/fixtures/registry
+      # A repo whose own command is repo-tools, as in repo-tools itself.
+      - uses: $/.github/actions/ci-pack
+        with:
+          working-directory: local/fixtures/registry/stand-in
       - uses: $/.github/actions/ci-docs
         with:
           script: npm run docs
@@ -209,3 +213,4 @@ jobs:
           [ "$(cat broken/installed.json)" = '{"registryToken":false,"strayToken":false}' ]
           [ "$(cat registry/installed.json)" = '{"registryToken":true,"strayToken":false}' ]
           [ "$(cat registry/packed.json)" = '{"registryToken":true,"strayToken":false}' ]
+          [ "$(cat registry/stand-in/packed.json)" = '{"registryToken":false,"strayToken":false}' ]

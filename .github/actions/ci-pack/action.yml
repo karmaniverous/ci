@@ -19,6 +19,13 @@ runs:
       working-directory: ${{ inputs.working-directory }}
       env:
         TOKEN: ${{ inputs.token }}
-      # The installed repo-tools, and not through npm exec, whose sh would
-      # drop the token.
-      run: bash "$GITHUB_ACTION_PATH/../ci-setup/with-packages-token.sh" node_modules/.bin/repo-tools pack-check
+      run: |
+        with_token="$GITHUB_ACTION_PATH/../ci-setup/with-packages-token.sh"
+        # Straight to the installed repo-tools: npm exec goes through sh, which
+        # drops the token. Only npm finds the command in repo-tools' own repo.
+        # --no: never a package fetched by name.
+        if [ -f node_modules/.bin/repo-tools ]; then
+          bash "$with_token" node_modules/.bin/repo-tools pack-check
+        else
+          bash "$with_token" npm exec --no -- repo-tools pack-check
+        fi
