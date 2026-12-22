@@ -13,25 +13,24 @@ const gitRepo = useGitRepos(tempRepo);
 
 const head = (root: string) => git(root, 'rev-parse', 'HEAD');
 
-/** Each commit's own files and their text, under the merge it stands for. */
+/** The files each commit adds and their text, under the merge it stands for. */
 const historyOf = async (root: string, base = '') => {
   const history = await mergeHistory(root, base, await tempRepo());
   if (history === undefined) return undefined;
   const { dir, mergeOf } = history;
   const read = (...args: string[]) =>
     runOrThrow('git', args, { cwd: dir, encoding: 'latin1' });
-  const commits = (await read('rev-list', '--reverse', 'merges')).split('\n');
   return Promise.all(
-    commits.map(async (commit) => {
+    [...mergeOf].map(async ([commit, merge]) => {
       const raw = await read(
-        ...['diff-tree', '-r', '-z', '--root', '--raw'],
+        ...['diff-tree', '-r', '-z', '--root', '--raw', '--diff-filter=A'],
         ...['--no-commit-id', commit],
       );
       const entries = [
         ...raw.matchAll(/:\S+ \S+ \S+ (\S+) .\0([^\0]+)\0/g),
       ].map(async ([, id, name]) => [name, await read('cat-file', 'blob', id)]);
       return {
-        merge: mergeOf.get(commit),
+        merge,
         files: Object.fromEntries(await Promise.all(entries)) as object,
       };
     }),
@@ -39,7 +38,11 @@ const historyOf = async (root: string, base = '') => {
 };
 
 /** Commit a merge of HEAD and a side commit that adds files, named in latin1 bytes, itself. */
-const slipIn = async (root: string, files: Record<string, string>) => {
+const slipIn = async (
+  root: string,
+  files: Record<string, string>,
+  mode = '100644',
+) => {
   const parent = await head(root);
   const side = await git(
     ...([root, 'commit-tree', '-m', 'side', '-p', parent] as const),
@@ -51,7 +54,7 @@ const slipIn = async (root: string, files: Record<string, string>) => {
         cwd: root,
         input: text,
       });
-      return `100644 ${id}\t${name}\0`;
+      return `${mode} ${id}\t${name}\0`;
     }),
   );
   await runOrThrow('git', ['update-index', '-z', '--index-info'], {
@@ -121,6 +124,16 @@ describe('mergeHistory', () => {
     expect(await historyOf(root)).toEqual([
       { merge: first, files: { 'one.txt': '1' } },
       { merge: second, files: { 'one.txt': '2', 'two.txt': '2' } },
+    ]);
+  });
+
+  it('reads a file whole when an earlier merge had a link in its place', async () => {
+    const root = await gitRepo();
+    const first = await slipIn(root, { x: 'a.txt' }, '120000');
+    const second = await slipIn(root, { x: 'text' });
+    expect(await historyOf(root)).toEqual([
+      { merge: first, files: { x: 'a.txt' } },
+      { merge: second, files: { x: 'text' } },
     ]);
   });
 

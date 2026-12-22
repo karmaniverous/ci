@@ -64,7 +64,7 @@ describe('scanSecrets', () => {
         SourceMetadata: { Data: { Git: { commit: '@', file: 'slipped.txt' } } },
       });
       const { command } = await scanner(
-        `commit=$(git rev-parse --verify --quiet merges) && echo '${result}' | sed "s/@/$commit/"; exit 0`,
+        `commit=$(git rev-parse --verify --quiet merges/1) && echo '${result}' | sed "s/@/$commit/"; exit 0`,
       );
       expect(await scanSecrets({ ...(await options(root)), command })).toEqual([
         expect.objectContaining({

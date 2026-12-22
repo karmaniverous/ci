@@ -21522,7 +21522,9 @@ var mergeHistory = async (root, base, scratch) => {
     if (files.length === 0) continue;
     merges.push(merge2);
     stream.push(
-      "commit refs/heads/merges",
+      // No parent, so TruffleHog reads each file whole: a difference from
+      // another merge could hide a rename or a change of type.
+      `commit refs/heads/merges/${String(merges.length)}`,
       `mark :${String(merges.length)}`,
       "committer ci <ci> 0 +0000",
       "data 0",
@@ -21532,8 +21534,7 @@ var mergeHistory = async (root, base, scratch) => {
   }
   if (merges.length === 0) return void 0;
   const dir = await mkdtemp(join4(scratch, "merges-"));
-  const format = await git("rev-parse", "--show-object-format");
-  await git("init", "--bare", `--object-format=${format}`, dir);
+  await git("init", "--bare", dir);
   const objects = await runOrThrow(
     "git",
     ["rev-parse", "--path-format=absolute", "--git-path", "objects"],
