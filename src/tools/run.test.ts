@@ -1,6 +1,13 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
+
 import { describe, expect, it } from 'vitest';
 
+import { useTempRepos } from '../testing/tempRepo.ts';
 import { run, runOrThrow } from './run.ts';
+
+const tempRepo = useTempRepos();
 
 const script = 'console.log("out"); console.error("why"); process.exit(3)';
 
@@ -29,6 +36,16 @@ describe('run', () => {
       run(process.execPath, ['-e', command], { timeout: 1_000 }),
     ).rejects.toThrow('took over 1 seconds');
     expect(Date.now() - started).toBeLessThan(4_000);
+  });
+
+  it('stops the command it gives up on', async () => {
+    const late = join(await tempRepo({}), 'late');
+    const command = `setTimeout(() => { require('fs').writeFileSync(${JSON.stringify(late)}, ''); }, 1500)`;
+    await expect(
+      run(process.execPath, ['-e', command], { timeout: 1_000 }),
+    ).rejects.toThrow('took over');
+    await setTimeout(1_500);
+    expect(existsSync(late)).toBe(false);
   });
 
   it('fails when the command cannot start', async () => {

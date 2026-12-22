@@ -19,8 +19,8 @@ describe('readLimits', () => {
     ['limit', '0'],
     ['limit', '1.5'],
     ['limit', 'many'],
-    ['limit', ''],
     ['wait-minutes', '-1'],
+    ['wait-minutes', ''],
     ['poll-seconds', '0'],
   ])('refuses %s: "%s"', (name, value) => {
     expect(() => read({ [name]: value })).toThrow(`${name} input`);
