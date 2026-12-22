@@ -13,7 +13,9 @@ import { messageOf } from './messageOf.ts';
  *
  * @param main - The action.
  */
-export const runAction = async (main: () => Promise<void>): Promise<void> => {
+export const runAction = async (
+  main: () => void | Promise<void>,
+): Promise<void> => {
   try {
     await main();
   } catch (error) {

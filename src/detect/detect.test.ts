@@ -57,6 +57,7 @@ describe('detect', () => {
       detection: { shape: 'root' },
       publishable: ['.'],
       nodeFloor: '22.13.0',
+      nodeVersion: '24',
       matrix: {
         include: [
           { os: 'ubuntu-latest', node: '22.13.0' },
@@ -66,9 +67,7 @@ describe('detect', () => {
         ],
       },
       extraChecks: { include: [] },
-      checks: true,
-      docs: true,
-      publishDocs: false,
+      jobs: ['scan', 'checks', 'pack', 'docs'],
       deploy: 'none',
       scanBase: '',
     });
@@ -79,35 +78,44 @@ describe('detect', () => {
       detection: { shape: 'workspaces' },
       publishable: ['packages/core'],
       nodeFloor: '24.22.2',
-      docs: false,
+      nodeVersion: '24',
+      jobs: ['scan', 'checks', 'pack'],
     });
   });
 
   it("follows the repo's ci key", async () => {
     const ci = {
       os: ['windows-latest'],
-      nodeVersions: ['24'],
+      nodeVersions: ['24.1.0', '24.2.0'],
       extraChecks: [
         {
           name: 'plugin',
           os: ['ubuntu-latest', 'windows-latest'],
-          commands: ['npm run x'],
+          setupCommands: ['npm run a'],
+          commands: ['npm run b', 'npm run c'],
         },
       ],
     };
     const check = {
       name: 'plugin',
-      setupCommands: [],
-      commands: ['npm run x'],
+      setup: '(\nnpm run a\n)',
+      run: '(\nnpm run b\n)\n(\nnpm run c\n)',
     };
     expect(await planOf({ 'package.json': { ...library, ci } })).toMatchObject({
-      matrix: { include: [{ os: 'windows-latest', node: '24' }] },
+      nodeVersion: '24.2.0',
+      matrix: {
+        include: [
+          { os: 'windows-latest', node: '24.1.0' },
+          { os: 'windows-latest', node: '24.2.0' },
+        ],
+      },
       extraChecks: {
         include: [
           { ...check, os: 'ubuntu-latest' },
           { ...check, os: 'windows-latest' },
         ],
       },
+      jobs: ['scan', 'checks', 'pack', 'extra-checks', 'docs'],
     });
   });
 
@@ -140,7 +148,7 @@ describe('detect', () => {
     'publishes docs on a release tag of a repo that has them (%#)',
     async (files, tag, publishDocs) => {
       const plan = await planOf(files, { ...push, ref: `refs/tags/${tag}` });
-      expect(plan.publishDocs).toBe(publishDocs);
+      expect(plan.jobs.includes('publish-docs')).toBe(publishDocs);
     },
   );
 

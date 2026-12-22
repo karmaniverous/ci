@@ -40,12 +40,9 @@ const extraCheckSchema = z.strictObject({
   os: osListSchema.default(['ubuntu-latest']),
   /** Commands run before the repo's install. */
   setupCommands: z.array(commandSchema).default([]),
-  /** The check itself, in order, stopping at the first failure. */
+  /** The check itself, in order, each in a shell of its own, stopping at the first failure. */
   commands: z.array(commandSchema).min(1, 'give at least one command'),
 });
-
-/** One of the repo's own checks, defaults applied. */
-export type ExtraCheck = z.infer<typeof extraCheckSchema>;
 
 const reservedTargets: readonly unknown[] = ['amplify', 'serverless'];
 

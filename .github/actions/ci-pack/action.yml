@@ -1,0 +1,21 @@
+name: ci-pack
+description: Builds the repo and checks the tarball of every package it publishes, with the repo's own repo-tools. Run ci-setup first.
+
+inputs:
+  working-directory:
+    description: The repo root, relative to the workspace.
+    required: false
+    default: .
+
+runs:
+  using: composite
+  steps:
+    - name: Build
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: npm run build
+    - name: Pack check
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      # --no: only the installed repo-tools, never a package fetched by name.
+      run: npm exec --no -- repo-tools pack-check

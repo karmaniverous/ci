@@ -39090,7 +39090,7 @@ var extraCheckSchema = external_exports.strictObject({
   os: osListSchema.default(["ubuntu-latest"]),
   /** Commands run before the repo's install. */
   setupCommands: external_exports.array(commandSchema).default([]),
-  /** The check itself, in order, stopping at the first failure. */
+  /** The check itself, in order, each in a shell of its own, stopping at the first failure. */
   commands: external_exports.array(commandSchema).min(1, "give at least one command")
 });
 var reservedTargets = ["amplify", "serverless"];
@@ -39134,6 +39134,33 @@ var planEvent = ({ name, ref, payload }, folders) => ({
   scanBase: payload.pull_request?.base.sha ?? ""
 });
 
+// src/detect/jobs.ts
+var plannedJobIds = [
+  "scan",
+  "checks",
+  "pack",
+  "extra-checks",
+  "docs",
+  "publish-docs"
+];
+var planJobs = ({
+  checks,
+  publishable,
+  extraChecks,
+  docs,
+  release
+}) => {
+  const planned = {
+    scan: true,
+    checks,
+    pack: checks && publishable,
+    "extra-checks": checks && extraChecks,
+    docs: checks && docs,
+    "publish-docs": checks && docs && release
+  };
+  return plannedJobIds.filter((id2) => planned[id2]);
+};
+
 // src/detect/nodeVersions.ts
 var import_semver3 = __toESM(require_semver2(), 1);
 var nodeFloor = (engines) => {
@@ -39176,6 +39203,11 @@ var nodeVersions = ({
     );
   return [...new Set(defaults)];
 };
+
+// src/detect/script.ts
+var toScript = (commands) => commands.map((command) => `(
+${command}
+)`).join("\n");
 
 // src/detect/workflows.ts
 var import_yaml = __toESM(require_dist(), 1);
@@ -39306,14 +39338,14 @@ var detect = async ({
     event,
     packages.map((p3) => basename4(p3.dir))
   );
-  const docs = Object.hasOwn(manifest.scripts ?? {}, "docs");
+  const publishable = packages.filter((p3) => p3.kinds.includes("library")).map((p3) => p3.dir);
   return {
     findings,
     plan: {
       detection,
-      // The packages repo-tools' pack check covers.
-      publishable: packages.filter((p3) => p3.kinds.includes("library")).map((p3) => p3.dir),
+      publishable,
       nodeFloor: floor ?? "",
+      nodeVersion: nvmrc ?? versions[versions.length - 1],
       matrix: {
         include: settings.os.flatMap(
           (os7) => versions.map((node2) => ({ os: os7, node: node2 }))
@@ -39321,12 +39353,21 @@ var detect = async ({
       },
       extraChecks: {
         include: settings.extraChecks.flatMap(
-          ({ os: os7, ...check2 }) => os7.map((o3) => ({ ...check2, os: o3 }))
+          (check2) => check2.os.map((os7) => ({
+            name: check2.name,
+            os: os7,
+            setup: toScript(check2.setupCommands),
+            run: toScript(check2.commands)
+          }))
         )
       },
-      checks,
-      docs,
-      publishDocs: docs && release,
+      jobs: planJobs({
+        checks,
+        publishable: publishable.length > 0,
+        extraChecks: settings.extraChecks.length > 0,
+        docs: Object.hasOwn(manifest.scripts ?? {}, "docs"),
+        release
+      }),
       deploy: settings.deploy,
       scanBase
     }
@@ -39361,11 +39402,10 @@ await runAction(async () => {
     shape: plan.detection.shape,
     publishable: plan.publishable,
     "node-floor": plan.nodeFloor,
+    "node-version": plan.nodeVersion,
     matrix: plan.matrix,
     "extra-checks": plan.extraChecks,
-    checks: plan.checks,
-    docs: plan.docs,
-    "publish-docs": plan.publishDocs,
+    jobs: plan.jobs,
     deploy: plan.deploy,
     "scan-base": plan.scanBase
   };

@@ -1,0 +1,37 @@
+name: ci-docs
+description: Builds the repo's docs site and, when asked, uploads it for GitHub Pages. Run ci-setup first.
+
+inputs:
+  upload:
+    description: Whether to upload the site as the artifact actions/deploy-pages publishes, true or false.
+    required: false
+    default: 'false'
+  path:
+    description: The folder the docs script writes, relative to the repo root.
+    required: false
+    default: docs
+  working-directory:
+    description: The repo root, relative to the workspace.
+    required: false
+    default: .
+
+runs:
+  using: composite
+  steps:
+    - name: Build the docs
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        SITE: ${{ inputs.path }}
+      run: |
+        npm run docs
+        if [ ! -f "$SITE/index.html" ]; then
+          echo "::error::npm run docs wrote no $SITE/index.html"
+          exit 1
+        fi
+    - if: inputs.upload == 'true'
+      uses: actions/upload-pages-artifact@v5
+      with:
+        path: ${{ inputs.working-directory }}/${{ inputs.path }}
+        # TypeDoc's own .nojekyll, for one.
+        include-hidden-files: true

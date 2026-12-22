@@ -1,12 +1,18 @@
 name: ci
 
-# The one workflow every repo calls. Each job after Detect checks out Detect's
-# sha, so a run covers one commit, and declares its own least privilege.
+# The one workflow every repo calls. Detect plans the run: each job after it
+# runs when Detect's jobs output names it, checks out Detect's sha, so a run
+# covers one commit, and declares its own least privilege. Result is the one
+# required status check.
 
 on:
   workflow_call:
 
 permissions: {}
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   detect:
@@ -16,6 +22,11 @@ jobs:
       contents: read
     outputs:
       sha: ${{ steps.detect.outputs.sha }}
+      node-floor: ${{ steps.detect.outputs.node-floor }}
+      node-version: ${{ steps.detect.outputs.node-version }}
+      matrix: ${{ steps.detect.outputs.matrix }}
+      extra-checks: ${{ steps.detect.outputs.extra-checks }}
+      jobs: ${{ steps.detect.outputs.jobs }}
       scan-base: ${{ steps.detect.outputs.scan-base }}
     steps:
       - uses: actions/checkout@v7
@@ -38,6 +49,7 @@ jobs:
   scan:
     name: Scan
     needs: detect
+    if: contains(fromJSON(needs.detect.outputs.jobs), 'scan')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -55,3 +67,122 @@ jobs:
         # Report both scans, whatever the first one finds.
         if: ${{ !cancelled() }}
         uses: $/.github/actions/ci-npm-audit
+
+  checks:
+    name: Checks (${{ matrix.os }}, Node ${{ matrix.node }})
+    needs: detect
+    if: contains(fromJSON(needs.detect.outputs.jobs), 'checks')
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.detect.outputs.matrix) }}
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.detect.outputs.sha }}
+          persist-credentials: false
+      - uses: $/.github/actions/ci-setup
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm run verify -- --ci
+
+  pack:
+    name: Pack
+    needs: detect
+    if: contains(fromJSON(needs.detect.outputs.jobs), 'pack')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.detect.outputs.sha }}
+          persist-credentials: false
+      - uses: $/.github/actions/ci-setup
+        with:
+          node-version: ${{ needs.detect.outputs.node-floor || needs.detect.outputs.node-version }}
+      - uses: $/.github/actions/ci-pack
+
+  extra-checks:
+    name: ${{ matrix.name }} (${{ matrix.os }})
+    needs: detect
+    if: contains(fromJSON(needs.detect.outputs.jobs), 'extra-checks')
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.detect.outputs.extra-checks) }}
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.detect.outputs.sha }}
+          persist-credentials: false
+      - uses: $/.github/actions/ci-setup
+        with:
+          node-version: ${{ needs.detect.outputs.node-version }}
+          setup: ${{ matrix.setup }}
+      - name: Run the commands
+        run: ${{ matrix.run }}
+
+  docs:
+    name: Docs
+    needs: detect
+    if: contains(fromJSON(needs.detect.outputs.jobs), 'docs')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.detect.outputs.sha }}
+          persist-credentials: false
+      - uses: $/.github/actions/ci-setup
+        with:
+          node-version: ${{ needs.detect.outputs.node-version }}
+      - uses: $/.github/actions/ci-docs
+        with:
+          upload: ${{ contains(fromJSON(needs.detect.outputs.jobs), 'publish-docs') }}
+
+  publish-docs:
+    name: Publish Docs
+    needs: [detect, scan, checks, pack, extra-checks, docs]
+    # A job this run doesn't have is skipped, and must not skip this one.
+    if: >-
+      !cancelled()
+      && !contains(needs.*.result, 'failure')
+      && !contains(needs.*.result, 'cancelled')
+      && contains(fromJSON(needs.detect.outputs.jobs), 'publish-docs')
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      pages: write
+    # GitHub Pages takes one deployment at a time. Tags pushed together queue.
+    concurrency:
+      group: github-pages
+      queue: max
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  result:
+    name: Result
+    needs: [detect, scan, checks, pack, extra-checks, docs, publish-docs]
+    # GitHub counts a skipped check as passed, so Result always runs.
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: $/.github/actions/ci-result
+        with:
+          needs: ${{ toJSON(needs) }}
+          planned: ${{ needs.detect.outputs.jobs }}
