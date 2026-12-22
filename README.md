@@ -16,7 +16,7 @@ The one CI for karmaniverous repos: a reusable workflow, and the actions it is b
 - **Pack**, in a repo that publishes a package, runs the root `npm run build` on the lowest Node version the repo supports, then `repo-tools pack-check`.
 - **Extra checks** are the repo's own, one job per check and OS, named after the check.
 - **Docs**, in a repo whose root `package.json` has a `docs` script, runs `npm run docs` and fails when that writes no `docs/index.html`.
-- **Publish Docs** deploys that site to GitHub Pages on a regular release tag (`1.2.3`, or `core/1.2.3` for the package in a folder named `core`), once every other job passed. A prerelease tag publishes nothing.
+- **Publish Docs** deploys that site to GitHub Pages on a regular release tag (`1.2.3`, or `core/1.2.3` for the package in a folder named `core`), once every other job passed. A prerelease tag publishes nothing. Sites go live in the order their runs get there, so after pushing several tags at once, check that the newest commit's site is the one showing, and re-run its job if not. GitHub starts no run at all for more than three tags in one push.
 - **Result** gives the run its verdict.
 
 Pack, Extra checks and Docs run on Linux, unless an extra check names another OS. The jobs that need one Node version use the one in `.nvmrc`, or else the last one Checks tests.
@@ -24,7 +24,7 @@ Pack, Extra checks and Docs run on Linux, unless an extra check names another OS
 Two things can't be set from a workflow:
 
 - **Publishing docs** needs GitHub Pages set to deploy from GitHub Actions (Settings, Pages), and the `github-pages` environment to accept the release tags (Settings, Environments): GitHub lets only the default branch deploy there until you add the tag rules `*.*.*` and `*/*.*.*`.
-- **GitHub Packages**: when the repo's `.npmrc` names `npm.pkg.github.com`, the install reads it with the run's own token, so the package must give the repo read access. The `.npmrc` needs only the scope's `registry` line.
+- **GitHub Packages**: when the repo's `.npmrc` names `npm.pkg.github.com`, the install reads it with the run's own token, so the package must give the repo read access. For a package that can't, such as another organization's private one, add a `READ_PACKAGES_TOKEN` secret, which the install then uses instead. Either one outranks a token line in the `.npmrc`.
 
 ## The `ci` key
 
@@ -104,7 +104,7 @@ npm run verify
 - `npm run verify:repo`, the last step of `verify`, fails on a stale bundle, on a reference to this repo in any form but GitHub's self-repository path (`$/`), and on an actionlint error. It downloads the pinned actionlint; set `ACTIONLINT_BIN` to use one you have.
 - `npx tsx scripts/secret-scan-e2e.ts` runs the secret scan end to end against a made-up provider. Set `TRUFFLEHOG_BIN` to use a TruffleHog you have; the built action, which downloads its own, is then not run.
 - `npx tsx scripts/npm-audit-e2e.ts` runs the built audit action on a made-up repo with a critical advisory.
-- [`self.yml`](.github/workflows/self.yml) calls the workflow by local path, so a pull request here runs the workflow it changes, and runs the actions on both OSes. This repo publishes no package and has no docs, so `scripts/action-fixtures.ts` makes small repos to run those actions on.
+- [`self.yml`](.github/workflows/self.yml) calls the workflow by local path, so a pull request here runs the workflow it changes, and runs the actions on both OSes. This repo publishes no package and has no docs, so `scripts/action-fixtures.ts` makes small repos to run those actions on. Only its `Action tests` jobs do that: require both of them here, besides `ci / Result`.
 - Until `@karmaniverous/repo-tools` is on npm, this repo installs it from the tarball in `vendor/`, packed from the commit in the file's name.
 
 ## License
