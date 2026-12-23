@@ -14,7 +14,7 @@ inputs:
     required: false
     default: ''
   os:
-    description: The runners to test on, as a JSON array of ubuntu-latest and windows-latest. By default, both.
+    description: The OSes to test on, as a JSON array of linux (Ubuntu 24.04), windows-latest, or an Ubuntu runner by name, such as ubuntu-26.04 or ubuntu-latest. By default, linux and windows-latest.
     required: false
     default: ''
   working-directory:

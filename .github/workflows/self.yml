@@ -34,7 +34,7 @@ jobs:
           "npx tsx scripts/npm-audit-e2e.ts"
         ]
 
-  # What the ci job can't show: the actions run as actions, on both OSes, and
+  # What the ci job can't show: the actions run as actions, on each OS, and
   # the ones this repo has no use for run on repos made for them.
   action-tests:
     name: Action tests (${{ matrix.os }})
@@ -45,7 +45,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # The Ubuntu version every caller gets, then the newest runners.
+        os: [ubuntu-24.04, ubuntu-latest, windows-latest]
     defaults:
       run:
         shell: bash

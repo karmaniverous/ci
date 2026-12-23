@@ -13,10 +13,28 @@ import { parseJsonOrThrow } from '../actions/parseOrThrow.ts';
 const distinct = (items: readonly string[]) =>
   new Set(items).size === items.length;
 
-const osSchema = z.enum(['ubuntu-latest', 'windows-latest']);
+/**
+ * The Ubuntu version every repo's Linux jobs run on unless its caller names
+ * another. Fixed, so that GitHub moving `ubuntu-latest` changes nothing here.
+ * The workflow's own Linux jobs name it too, which a test checks.
+ */
+export const linuxRunner = 'ubuntu-24.04';
 
-/** A runner: `ubuntu-latest` or `windows-latest`. */
-export type Os = z.infer<typeof osSchema>;
+/** The runners a caller can name. A label GitHub doesn't have would leave the job waiting, not failing. */
+const runnerSchema = z.enum([
+  'ubuntu-24.04',
+  'ubuntu-26.04',
+  'ubuntu-latest',
+  'windows-latest',
+]);
+
+/** A runner's label. */
+export type Runner = z.infer<typeof runnerSchema>;
+
+/** An OS as a caller names it: a runner, or `linux` for {@link linuxRunner}. */
+const osSchema = z
+  .enum(['linux', ...runnerSchema.options])
+  .transform((os): Runner => (os === 'linux' ? linuxRunner : os));
 
 /** A Node version as `actions/setup-node` takes it: a semver version or range, or `lts/*`. */
 export const nodeVersionSchema = z
@@ -74,14 +92,15 @@ export const givenNodeVersions = (inputs: RawInputs): string[] | undefined =>
   read(nodeVersionsSchema, 'node-versions', inputs);
 
 /**
- * The OSes to test on, Linux and Windows unless the caller says.
+ * The runners to test on, {@link linuxRunner} and Windows unless the caller
+ * says.
  *
  * @param inputs - Every input, as text.
  * @returns The runners.
  * @throws Error when the input is invalid.
  */
-export const testedOses = (inputs: RawInputs): Os[] =>
-  read(osListSchema, 'os', inputs) ?? ['ubuntu-latest', 'windows-latest'];
+export const testedRunners = (inputs: RawInputs): Runner[] =>
+  read(osListSchema, 'os', inputs) ?? [linuxRunner, 'windows-latest'];
 
 /**
  * The commands that check the repo. There is no default: a run that checked

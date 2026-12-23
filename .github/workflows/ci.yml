@@ -25,7 +25,7 @@ on:
         type: string
         required: false
       os:
-        description: The runners to test on, as a JSON array of ubuntu-latest and windows-latest. By default, both.
+        description: The OSes to test on, as a JSON array of linux (Ubuntu 24.04), windows-latest, or an Ubuntu runner by name, such as ubuntu-26.04 or ubuntu-latest. By default, linux and windows-latest.
         type: string
         required: false
     secrets:
@@ -42,7 +42,7 @@ defaults:
 jobs:
   detect:
     name: Detect
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     outputs:
@@ -80,7 +80,7 @@ jobs:
     name: Scan
     needs: detect
     if: contains(fromJSON(needs.detect.outputs.jobs), 'scan')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -136,7 +136,7 @@ jobs:
     name: Docs
     needs: detect
     if: contains(fromJSON(needs.detect.outputs.jobs), 'docs')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: read
@@ -166,7 +166,7 @@ jobs:
     # A job this run doesn't have is skipped, and must not skip this one.
     if: >-
       !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && contains(fromJSON(needs.detect.outputs.jobs), 'publish-docs')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       id-token: write
       pages: write
@@ -189,7 +189,7 @@ jobs:
     needs: [detect, scan, checks, docs, publish-docs]
     # GitHub counts a skipped check as passed, so Result always runs.
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions: {}
     steps:
       - uses: $/.github/actions/ci-result
