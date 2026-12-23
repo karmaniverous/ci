@@ -1,6 +1,6 @@
 /**
  * knip config: the shared preset from `@karmaniverous/repo-tools`, plus each
- * action's entry point and the scripts.
+ * action's entry point and the end-to-end checks.
  *
  * @module
  */
@@ -13,9 +13,9 @@ export default createKnipConfig({
       entry: [
         'src/*/index.ts',
         'src/actions/httpClientStub.ts',
-        'scripts/*.ts',
+        // Run by self.yml, in a string knip doesn't read.
+        'scripts/*-e2e.ts',
       ],
-      project: ['scripts/**/*.ts'],
     },
   },
 });
