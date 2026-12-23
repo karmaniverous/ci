@@ -138,7 +138,7 @@ permissions:
 
 jobs:
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       environment: ${{ steps.environment.outputs.environment }}
       deploy: ${{ steps.environment.outputs.deploy }}
@@ -152,7 +152,7 @@ jobs:
   deploy:
     needs: plan
     if: needs.plan.outputs.deploy == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: ${{ needs.plan.outputs.environment }}
     concurrency:
       group: deploy-${{ needs.plan.outputs.environment }}
@@ -202,9 +202,11 @@ Every release has a tag of its own, such as `1.2.3`, that never moves. The major
 These are what a major version protects. Removing or renaming one, or changing what it means, takes a new major:
 
 - the workflow's [inputs](#inputs), and the files under [Exceptions](#exceptions);
-- the job names, `ci / Result` above all;
+- the job names, `ci / Result` above all, except the OS and Node version in a Checks job's name;
 - the permissions and secrets a caller passes;
 - the actions' inputs and outputs.
+
+A new [Ubuntu version](#the-ubuntu-version) is a minor release. It renames the Checks jobs, as a new Node version does, so require `ci / Result` and not a Checks job.
 
 To release, copy `.env.local.template` to `.env.local` once and put a GitHub token in it. Then run this on an up-to-date `main`:
 

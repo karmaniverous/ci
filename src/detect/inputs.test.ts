@@ -92,6 +92,14 @@ describe('givenNodeVersions', () => {
   });
 });
 
+const readWorkflow = async (file: string): Promise<unknown> =>
+  parse(
+    await readFile(
+      join(import.meta.dirname, '../../.github/workflows', file),
+      'utf8',
+    ),
+  );
+
 describe('testedRunners', () => {
   it('defaults to one Ubuntu version and Windows', () => {
     expect(testedRunners(given({}))).toEqual([linuxRunner, 'windows-latest']);
@@ -121,16 +129,21 @@ describe('testedRunners', () => {
       .object({
         jobs: z.record(z.string(), z.object({ 'runs-on': z.string() })),
       })
-      .parse(
-        parse(
-          await readFile(
-            join(import.meta.dirname, '../../.github/workflows/ci.yml'),
-            'utf8',
-          ),
-        ),
-      );
+      .parse(await readWorkflow('ci.yml'));
     const runners = new Set(Object.values(jobs).map((job) => job['runs-on']));
     expect(runners).toEqual(new Set([linuxRunner, '${{ matrix.os }}']));
+  });
+
+  it('is where the actions are tested', async () => {
+    expect(await readWorkflow('self.yml')).toMatchObject({
+      jobs: {
+        'action-tests': {
+          strategy: {
+            matrix: { os: expect.arrayContaining([linuxRunner]) as unknown },
+          },
+        },
+      },
+    });
   });
 });
 

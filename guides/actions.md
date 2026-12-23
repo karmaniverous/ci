@@ -49,7 +49,7 @@ Use one version for all the actions of a workflow: outputs of one are inputs of 
 
 ## What each action needs
 
-All of them run on `ubuntu-latest` and `windows-latest`. Refer to one as `karmaniverous/ci/.github/actions/<name>@v1`. Each `action.yml`, linked here, is the full list of inputs and outputs.
+All of them are tested on `ubuntu-24.04`, `ubuntu-latest` and `windows-latest`. Refer to one as `karmaniverous/ci/.github/actions/<name>@v1`. Each `action.yml`, linked here, is the full list of inputs and outputs.
 
 | Action | Must run first | Permissions | Required inputs | Outputs |
 | --- | --- | --- | --- | --- |
@@ -105,7 +105,7 @@ permissions: {}
 jobs:
   detect:
     name: Detect
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     outputs:
@@ -128,7 +128,7 @@ jobs:
     name: Scan
     needs: detect
     if: contains(fromJSON(needs.detect.outputs.jobs), 'scan')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -182,7 +182,7 @@ jobs:
     name: Result
     needs: [detect, scan, checks]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions: {}
     steps:
       - uses: karmaniverous/ci/.github/actions/ci-result@v1
@@ -271,7 +271,7 @@ permissions: {}
 
 jobs:
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       environment: ${{ steps.environment.outputs.environment }}
       deploy: ${{ steps.environment.outputs.deploy }}
@@ -284,7 +284,7 @@ jobs:
   deploy:
     needs: plan
     if: needs.plan.outputs.deploy == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Brings the environment's own secrets, variables and approval rules.
     environment: ${{ needs.plan.outputs.environment }}
     concurrency:
