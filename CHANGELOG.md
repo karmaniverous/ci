@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.2.0] - 2026-12-23
+
+### 🚀 Features
+
+- Run Linux jobs on Ubuntu 24.04, and let a caller name another
+
+### 📚 Documentation
+
+- Use the shared Ubuntu version in the examples, and test the actions on it
+- Require every action-test job
+
+### 💼 Other
+
+- Updated dependency
 ## [1.1.0] - 2026-12-23
 
 ### 🚀 Features
