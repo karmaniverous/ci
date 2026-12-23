@@ -98,10 +98,15 @@ jobs:
         uses: $/.github/actions/ci-pack
         with:
           working-directory: local/fixtures/broken
+      # Only the install's recorder needs Bash. Without it, the token is lost
+      # if the pack check ever goes through sh.
+      - run: sed -i '/^script-shell/d' local/fixtures/registry/.npmrc
       - uses: $/.github/actions/ci-pack
         with:
+          token: ${{ github.token }}
           working-directory: local/fixtures/registry
-      # A repo whose own command is repo-tools, as in repo-tools itself.
+      # A repo whose own command is repo-tools, as in repo-tools itself, and
+      # no token.
       - uses: $/.github/actions/ci-pack
         with:
           working-directory: local/fixtures/registry/stand-in

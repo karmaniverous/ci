@@ -3,9 +3,9 @@ description: Checks the tarball of every package the repo publishes, with the re
 
 inputs:
   token:
-    description: The token that reads GitHub Packages, for a published package that depends on a private one. The pack check gets it only when the repo's .npmrc names npm.pkg.github.com.
+    description: The token that reads GitHub Packages, for a published package that depends on a private one. The pack check gets it only when the repo's .npmrc names npm.pkg.github.com. Without it, npm's own config applies.
     required: false
-    default: ${{ github.token }}
+    default: ''
   working-directory:
     description: The repo root, relative to the workspace.
     required: false

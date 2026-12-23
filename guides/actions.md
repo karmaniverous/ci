@@ -238,7 +238,7 @@ jobs:
 
 The second line is for local use, and can stay: in CI `ci-setup`'s token outranks it. The run's own token, the default, reads a package when the job has `packages: read` and the package's settings ("Manage Actions access") give the repo access. For any other, pass a secret: a classic personal access token with only `read:packages`, since GitHub Packages takes no fine-grained one. Add it to Dependabot's secrets too. A pull request from a fork gets no secrets.
 
-**The pack check.** `repo-tools pack-check` installs each tarball in a scratch folder. If a package you publish depends on a private one, that install needs the registry and a token too. `ci-pack` gives it a `token` as `ci-setup` does, and `repo-tools` 0.2.0 or later passes on the registry lines of the root `.npmrc`. An older one doesn't. The packages under test run in the same step, so they can read the token: give it nothing but `read:packages`.
+**The pack check.** `repo-tools pack-check` installs each tarball in a scratch folder. If a package you publish depends on a private one, that install needs the registry and a token too. Pass `ci-pack` the same `token` as `ci-setup`: it goes to the pack check on the same condition, but has no default, so without it npm's own config applies. `repo-tools` 0.2.0 or later also passes on the registry lines of the root `.npmrc`. An older one doesn't. The packages under test run in the same step, so they can read the token: give it nothing but `read:packages`.
 
 For a registry other than GitHub Packages, let the `.npmrc` name a variable, such as `//npm.acme.dev/:_authToken=${ACME_NPM_TOKEN}`, and set it in the job's `env`: both installs read it, and so does everything else in the job.
 

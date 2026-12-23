@@ -64,6 +64,14 @@ const source = {
   'typedoc.json': JSON.stringify({ entryPoints: ['src/index.ts'] }),
 };
 
+/** Names GitHub Packages. sh drops a variable with the name ci-setup uses, and the recorder needs it. */
+const npmrc = [
+  '@fixture:registry=https://npm.pkg.github.com',
+  '//npm.pkg.github.com/:_authToken=${NOT_SET}',
+  'script-shell=bash',
+  '',
+].join('\n');
+
 /** Each repo's files; every one also gets the recorder. */
 const fixtures: Readonly<Record<string, Record<string, string>>> = {
   library: {
@@ -75,13 +83,7 @@ const fixtures: Readonly<Record<string, Record<string, string>>> = {
     'package.json': JSON.stringify(library('./dist/missing.d.ts')),
   },
   registry: {
-    // sh drops a variable with the name ci-setup uses, and the recorder needs it.
-    '.npmrc': [
-      '@fixture:registry=https://npm.pkg.github.com',
-      '//npm.pkg.github.com/:_authToken=${NOT_SET}',
-      'script-shell=bash',
-      '',
-    ].join('\n'),
+    '.npmrc': npmrc,
     'docs/index.html': 'left from before',
     'package.json': JSON.stringify({
       name: 'registry',
@@ -93,6 +95,7 @@ const fixtures: Readonly<Record<string, Record<string, string>>> = {
       version: '1.0.0',
       bin: { 'repo-tools': 'cli.cjs' },
     }),
+    'stand-in/.npmrc': npmrc,
     'stand-in/cli.cjs': "#!/usr/bin/env node\nrequire('../record.cjs');\n",
   },
 };
