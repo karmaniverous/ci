@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0] - 2026-12-23
+
+### 🚀 Features
+
+- Give the pack check a token for GitHub Packages
+
+### 🐛 Bug Fixes
+
+- Close what the review found
+- Leave npm's config alone when the pack check gets no token
+
+### 📚 Documentation
+
+- A guide to using the actions from another repo or organization
+- Fix what the review found
+- Correct what the second review found
+
+### ⚙️ Chores
+
+- Install repo-tools from npm
+
+### 💼 Other
+
+- Updated dependencies
 ## [1.0.0] - 2026-12-22
 
 ### 🚀 Features
