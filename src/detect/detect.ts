@@ -20,10 +20,10 @@ import { planEvent } from './event.ts';
 import {
   docsCommands,
   givenNodeVersions,
-  type Os,
   packageCommands,
   type RawInputs,
-  testedOses,
+  type Runner,
+  testedRunners,
 } from './inputs.ts';
 import { type JobId, planJobs } from './jobs.ts';
 import {
@@ -64,7 +64,7 @@ export interface RunPlan {
   /** The Node version of the jobs that need only one: `.nvmrc`'s, or else the last one Checks tests. */
   nodeVersion: string;
   /** Checks' jobs. The one with `pack` also checks the tarballs. */
-  matrix: Matrix<{ os: Os; node: string; pack: boolean }>;
+  matrix: Matrix<{ os: Runner; node: string; pack: boolean }>;
   /** The package commands, as a Bash script. */
   packageScript: string;
   /** The docs commands, as a Bash script. */
@@ -130,7 +130,7 @@ export const detect = async ({
     toScript(docsCommands(inputs, manifest.scripts?.docs !== undefined)),
   );
   const configured = await attempt(problems, () => givenNodeVersions(inputs));
-  const oses = await attempt(problems, () => testedOses(inputs));
+  const oses = await attempt(problems, () => testedRunners(inputs));
 
   const engineDirs = [...new Set(['.', ...packages.map((p) => p.dir)])];
   const floor = await attempt(problems, async () =>

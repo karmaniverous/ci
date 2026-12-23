@@ -72,7 +72,7 @@ The caller's `with:` block. Each input is a JSON array in a string.
 | `package-commands` | The commands that check the repo and build what it publishes | an error: `'[]'` runs none |
 | `docs-commands` | The commands that build the docs site into `docs/` | an error when the root `package.json` has a `docs` script, where `'[]'` builds none; a repo without the script must leave it out |
 | `node-versions` | The Node versions to test, on every OS | the `engines.node` floor and `.nvmrc` (one entry if equal) |
-| `os` | The runners to test on: `ubuntu-latest`, `windows-latest` | both |
+| `os` | The OSes to test on: `linux`, `windows-latest`, or [another Ubuntu version](#the-ubuntu-version) | `linux` and `windows-latest` |
 
 ```yaml
 with:
@@ -89,6 +89,20 @@ with:
 `ci` never guesses a command: a job that skipped a script the repo doesn't have would pass having checked nothing. The commands run in Bash on both OSes, each in a shell of its own at the repo root, and stop at the first that fails. Each job starts from a fresh install, so a job's commands must build whatever they need.
 
 The **floor** is the lowest Node version that every package's `engines.node` accepts, the root's included; a template package is left out.
+
+### The Ubuntu version
+
+`linux` is Ubuntu 24.04. Every repo tests on it by default, and it stays there when GitHub moves `ubuntu-latest`: a later version comes with a release of `ci`, for all of them at once.
+
+To test on another version, name its runner in `os`: `ubuntu-24.04`, `ubuntu-26.04`, or `ubuntu-latest` to follow GitHub.
+
+```yaml
+with:
+  package-commands: '["npm run verify"]'
+  os: '["ubuntu-26.04", "windows-latest"]'
+```
+
+This changes the Checks jobs. The other jobs, Docs included, stay on Ubuntu 24.04.
 
 ## Exceptions
 
@@ -124,7 +138,7 @@ permissions:
 
 jobs:
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       environment: ${{ steps.environment.outputs.environment }}
       deploy: ${{ steps.environment.outputs.deploy }}
@@ -138,7 +152,7 @@ jobs:
   deploy:
     needs: plan
     if: needs.plan.outputs.deploy == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: ${{ needs.plan.outputs.environment }}
     concurrency:
       group: deploy-${{ needs.plan.outputs.environment }}
@@ -188,9 +202,11 @@ Every release has a tag of its own, such as `1.2.3`, that never moves. The major
 These are what a major version protects. Removing or renaming one, or changing what it means, takes a new major:
 
 - the workflow's [inputs](#inputs), and the files under [Exceptions](#exceptions);
-- the job names, `ci / Result` above all;
+- the job names, `ci / Result` above all, except the OS and Node version in a Checks job's name;
 - the permissions and secrets a caller passes;
 - the actions' inputs and outputs.
+
+A new [Ubuntu version](#the-ubuntu-version) is a minor release. It renames the Checks jobs, as a new Node version does, so require `ci / Result` and not a Checks job.
 
 To release, copy `.env.local.template` to `.env.local` once and put a GitHub token in it. Then run this on an up-to-date `main`:
 
@@ -222,7 +238,7 @@ npm run verify
 - `npm run verify:repo`, the last step of `verify`, fails on a stale bundle, on a reference to this repo in any form but GitHub's self-repository path (`$/`), and on an actionlint error. It downloads the pinned actionlint; set `ACTIONLINT_BIN` to use one you have.
 - `npx tsx scripts/secret-scan-e2e.ts` runs the secret scan end to end against a made-up provider. Set `TRUFFLEHOG_BIN` to use a TruffleHog you have; the built action, which downloads its own, is then not run.
 - `npx tsx scripts/npm-audit-e2e.ts` runs the built audit action on a made-up repo with a critical advisory.
-- [`self.yml`](.github/workflows/self.yml) calls the workflow by local path, so a pull request here runs the workflow it changes, and runs the actions on both OSes. This repo publishes no package and has no docs, so `scripts/action-fixtures.ts` makes small repos to run those actions on. Only its `Action tests` jobs do that: require both of them here, besides `ci / Result`.
+- [`self.yml`](.github/workflows/self.yml) calls the workflow by local path, so a pull request here runs the workflow it changes, and runs the actions on Ubuntu 24.04, `ubuntu-latest` and Windows. This repo publishes no package and has no docs, so `scripts/action-fixtures.ts` makes small repos to run those actions on. Only its `Action tests` jobs do that: require all of them here, besides `ci / Result`.
 
 ## License
 
