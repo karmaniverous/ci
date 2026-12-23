@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.0] - 2026-12-23
+
+### 🚀 Features
+
+- Test one Node version per major, and run in full once per release
+
+### 🐛 Bug Fixes
+
+- Run in full when a push could have brought tags with no run
+- Give up on a GitHub that never answers
+
+### ⚙️ Chores
+
+- Update repo-tools to 0.3.0
+
+### 💼 Other
+
+- Updated dependency
+
 ## [1.2.0] - 2026-12-23
 
 ### 🚀 Features
@@ -16,6 +35,7 @@ All notable changes to this project will be documented in this file.
 ### 💼 Other
 
 - Updated dependency
+
 ## [1.1.0] - 2026-12-23
 
 ### 🚀 Features
@@ -40,6 +60,7 @@ All notable changes to this project will be documented in this file.
 ### 💼 Other
 
 - Updated dependencies
+
 ## [1.0.0] - 2026-12-22
 
 ### 🚀 Features
