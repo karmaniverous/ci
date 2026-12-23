@@ -38986,6 +38986,8 @@ var packageTemplateSchema = external_exports.strictObject({
 var manifestSchema = external_exports.record(external_exports.string(), external_exports.unknown());
 var packageRootToken = "packageRoot";
 var packageRootMark = `{{${packageRootToken}}}`;
+var ignorePackagesToken = "ignorePackages";
+var ignorePackagesMark = `{{${ignorePackagesToken}}}`;
 var ownershipSchema = external_exports.enum([
   "whole",
   "managed-block",
