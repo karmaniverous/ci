@@ -7,6 +7,7 @@
 import { z } from 'zod';
 
 import type { RunEvent } from '../actions/event.ts';
+import { plainPattern, refPattern } from '../actions/refPattern.ts';
 
 const wildcards = (text: string) => text.match(/\*+/g) ?? [];
 
@@ -19,10 +20,7 @@ export const environmentsSchema = z
   .record(
     z
       .string()
-      .regex(
-        /^(?!!)[^\s?[\]]+$/,
-        'not a branch pattern; only * and ** are special',
-      ),
+      .regex(plainPattern, 'not a branch pattern; only * and ** are special'),
     z.string().trim().min(1, 'name the environment'),
   )
   .superRefine((map, context) => {
@@ -49,13 +47,6 @@ export interface EnvironmentPlan {
   deploy: boolean;
 }
 
-const toRegExp = (pattern: string) =>
-  new RegExp(
-    `^${pattern
-      .replace(/[.+^${}()|\\]/g, String.raw`\$&`)
-      .replace(/\*+/g, (w) => (w === '*' ? '([^/]*)' : '(.*)'))}$`,
-  );
-
 /** The branch's environment: its own entry, or else the first pattern that matches. */
 const environmentOf = (
   branch: string,
@@ -63,7 +54,7 @@ const environmentOf = (
 ): string => {
   if (Object.hasOwn(map, branch)) return map[branch];
   for (const [pattern, environment] of Object.entries(map)) {
-    const match = toRegExp(pattern).exec(branch);
+    const match = refPattern(pattern).exec(branch);
     if (match === null) continue;
     if (!environment.includes('*')) return environment;
     const name = environment.replace('*', () => match[1]);

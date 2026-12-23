@@ -1,3 +1,6 @@
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
 import { describe, expect, it } from 'vitest';
 
 import { actionRunner } from '../testing/actionRunner.ts';
@@ -15,7 +18,7 @@ const runAction = async (
   const root = await gitRepo({ '.nvmrc': '24', ...files });
   const result = await detect({
     cwd: root,
-    inputs,
+    inputs: { 'once-per-release': 'false', ...inputs },
     payload: { pull_request: { base: { ref: 'main', sha: 'abc' } } },
     env: {
       GITHUB_EVENT_NAME: 'pull_request',
@@ -73,4 +76,44 @@ describe('ci-detect', () => {
     expect(stdout).toContain('::error::package-commands is required');
     expect(outputs).toEqual({});
   });
+
+  it.each([
+    ['true', '1', '["scan"]', '::notice::This commit is the release 1.2.3'],
+    ['true', '2', '["scan","checks"]', ''],
+    ['false', '1', '["scan","checks"]', ''],
+  ])(
+    'with once-per-release %s, attempt %s of a push of a tagged commit to main plans %s',
+    async (oncePerRelease, attempt, jobs, notice) => {
+      // The clone stands in for GitHub: <server>/owner/repo.
+      const server = await tempRepo();
+      const root = await gitRepo({
+        'package.json': { name: 'lib', version: '1.2.3' },
+        '.nvmrc': '24',
+        '.github/workflows/ci.yml': "on: { push: { tags: ['*.*.*'] } }",
+      });
+      await git(root, 'tag', '-a', '1.2.3', '-m', '1.2.3');
+      await git(root, 'clone', '--bare', '.', join(server, 'owner/repo'));
+      const { code, stdout, outputs } = await detect({
+        cwd: root,
+        inputs: {
+          'package-commands': '["a"]',
+          'once-per-release': oncePerRelease,
+          token: 'secret',
+        },
+        env: {
+          GITHUB_EVENT_NAME: 'push',
+          GITHUB_REF: 'refs/heads/main',
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_RUN_ATTEMPT: attempt,
+          GITHUB_SERVER_URL: pathToFileURL(server).href,
+          GITHUB_WORKFLOW_REF:
+            'owner/repo/.github/workflows/ci.yml@refs/heads/main',
+        },
+      });
+      expect(code).toBe(0);
+      expect(outputs.jobs).toBe(jobs);
+      expect(stdout).toContain(notice);
+      expect(stdout).not.toContain('::warning::');
+    },
+  );
 });

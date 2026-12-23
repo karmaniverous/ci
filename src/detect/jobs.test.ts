@@ -137,11 +137,12 @@ describe('ci.yml', () => {
       Object.entries(inputs).map(([name, { required }]) => [name, required]),
     ).toEqual(inputNames.map((name) => [name, false]));
     const detect = jobs.detect.steps.at(-1)?.with;
-    expect(detect).toEqual(
-      Object.fromEntries(
+    expect(detect).toEqual({
+      ...Object.fromEntries(
         inputNames.map((name) => [name, `\${{ inputs.${name} }}`]),
       ),
-    );
+      'once-per-release': true,
+    });
   });
 
   it("runs only the caller's commands, failing when they are lost, then the pack check on its one leg", () => {

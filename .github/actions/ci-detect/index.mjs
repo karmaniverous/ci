@@ -539,7 +539,7 @@ var require_parse = __commonJS({
   "node_modules/semver/functions/parse.js"(exports, module) {
     "use strict";
     var SemVer = require_semver();
-    var parse6 = (version2, options, throwErrors = false) => {
+    var parse7 = (version2, options, throwErrors = false) => {
       if (version2 instanceof SemVer) {
         return version2;
       }
@@ -552,7 +552,7 @@ var require_parse = __commonJS({
         throw er3;
       }
     };
-    module.exports = parse6;
+    module.exports = parse7;
   }
 });
 
@@ -560,12 +560,12 @@ var require_parse = __commonJS({
 var require_valid = __commonJS({
   "node_modules/semver/functions/valid.js"(exports, module) {
     "use strict";
-    var parse6 = require_parse();
-    var valid3 = (version2, options) => {
-      const v3 = parse6(version2, options);
+    var parse7 = require_parse();
+    var valid4 = (version2, options) => {
+      const v3 = parse7(version2, options);
       return v3 ? v3.version : null;
     };
-    module.exports = valid3;
+    module.exports = valid4;
   }
 });
 
@@ -573,9 +573,9 @@ var require_valid = __commonJS({
 var require_clean = __commonJS({
   "node_modules/semver/functions/clean.js"(exports, module) {
     "use strict";
-    var parse6 = require_parse();
+    var parse7 = require_parse();
     var clean = (version2, options) => {
-      const s3 = parse6(version2.trim().replace(/^[=v]+/, ""), options);
+      const s3 = parse7(version2.trim().replace(/^[=v]+/, ""), options);
       return s3 ? s3.version : null;
     };
     module.exports = clean;
@@ -610,10 +610,10 @@ var require_inc = __commonJS({
 var require_diff = __commonJS({
   "node_modules/semver/functions/diff.js"(exports, module) {
     "use strict";
-    var parse6 = require_parse();
+    var parse7 = require_parse();
     var diff = (version1, version2) => {
-      const v1 = parse6(version1, null, true);
-      const v22 = parse6(version2, null, true);
+      const v1 = parse7(version1, null, true);
+      const v22 = parse7(version2, null, true);
       const comparison = v1.compare(v22);
       if (comparison === 0) {
         return null;
@@ -655,8 +655,8 @@ var require_major = __commonJS({
   "node_modules/semver/functions/major.js"(exports, module) {
     "use strict";
     var SemVer = require_semver();
-    var major = (a3, loose) => new SemVer(a3, loose).major;
-    module.exports = major;
+    var major2 = (a3, loose) => new SemVer(a3, loose).major;
+    module.exports = major2;
   }
 });
 
@@ -684,9 +684,9 @@ var require_patch = __commonJS({
 var require_prerelease = __commonJS({
   "node_modules/semver/functions/prerelease.js"(exports, module) {
     "use strict";
-    var parse6 = require_parse();
+    var parse7 = require_parse();
     var prerelease2 = (version2, options) => {
-      const parsed = parse6(version2, options);
+      const parsed = parse7(version2, options);
       return parsed && parsed.prerelease.length ? parsed.prerelease : null;
     };
     module.exports = prerelease2;
@@ -872,7 +872,7 @@ var require_coerce = __commonJS({
   "node_modules/semver/functions/coerce.js"(exports, module) {
     "use strict";
     var SemVer = require_semver();
-    var parse6 = require_parse();
+    var parse7 = require_parse();
     var { safeRe: re3, t: t3 } = require_re();
     var coerce = (version2, options) => {
       if (version2 instanceof SemVer) {
@@ -902,12 +902,12 @@ var require_coerce = __commonJS({
       if (match === null) {
         return null;
       }
-      const major = match[2];
+      const major2 = match[2];
       const minor = match[3] || "0";
       const patch = match[4] || "0";
       const prerelease2 = options.includePrerelease && match[5] ? `-${match[5]}` : "";
       const build = options.includePrerelease && match[6] ? `+${match[6]}` : "";
-      return parse6(`${major}.${minor}.${patch}${prerelease2}${build}`, options);
+      return parse7(`${major2}.${minor}.${patch}${prerelease2}${build}`, options);
     };
     module.exports = coerce;
   }
@@ -917,7 +917,7 @@ var require_coerce = __commonJS({
 var require_truncate = __commonJS({
   "node_modules/semver/functions/truncate.js"(exports, module) {
     "use strict";
-    var parse6 = require_parse();
+    var parse7 = require_parse();
     var constants3 = require_constants();
     var SemVer = require_semver();
     var truncate = (version2, truncation, options) => {
@@ -929,7 +929,7 @@ var require_truncate = __commonJS({
     };
     var cloneInputVersion = (version2, options) => {
       const versionStringToParse = version2 instanceof SemVer ? version2.version : version2;
-      return parse6(versionStringToParse, options);
+      return parse7(versionStringToParse, options);
     };
     var doTruncation = (version2, truncation) => {
       if (isPrerelease(truncation)) {
@@ -2003,7 +2003,7 @@ var require_subset = __commonJS({
     var { ANY } = Comparator;
     var satisfies3 = require_satisfies();
     var compare3 = require_compare();
-    var subset = (sub, dom, options = {}) => {
+    var subset2 = (sub, dom, options = {}) => {
       if (sub === dom) {
         return true;
       }
@@ -2152,7 +2152,7 @@ var require_subset = __commonJS({
       const comp = compare3(a3.semver, b3.semver, options);
       return comp < 0 ? a3 : comp > 0 ? b3 : b3.operator === "<" && a3.operator === "<=" ? b3 : a3;
     };
-    module.exports = subset;
+    module.exports = subset2;
   }
 });
 
@@ -2164,12 +2164,12 @@ var require_semver2 = __commonJS({
     var constants3 = require_constants();
     var SemVer = require_semver();
     var identifiers = require_identifiers();
-    var parse6 = require_parse();
-    var valid3 = require_valid();
+    var parse7 = require_parse();
+    var valid4 = require_valid();
     var clean = require_clean();
     var inc = require_inc();
     var diff = require_diff();
-    var major = require_major();
+    var major2 = require_major();
     var minor = require_minor();
     var patch = require_patch();
     var prerelease2 = require_prerelease();
@@ -2201,14 +2201,14 @@ var require_semver2 = __commonJS({
     var ltr = require_ltr();
     var intersects = require_intersects();
     var simplifyRange = require_simplify();
-    var subset = require_subset();
+    var subset2 = require_subset();
     module.exports = {
-      parse: parse6,
-      valid: valid3,
+      parse: parse7,
+      valid: valid4,
       clean,
       inc,
       diff,
-      major,
+      major: major2,
       minor,
       patch,
       prerelease: prerelease2,
@@ -2240,7 +2240,7 @@ var require_semver2 = __commonJS({
       ltr,
       intersects,
       simplifyRange,
-      subset,
+      subset: subset2,
       SemVer,
       re: internalRe.re,
       src: internalRe.src,
@@ -9483,7 +9483,7 @@ var require_public_api = __commonJS({
       }
       return doc;
     }
-    function parse6(src, reviver, options) {
+    function parse7(src, reviver, options) {
       let _reviver = void 0;
       if (typeof reviver === "function") {
         _reviver = reviver;
@@ -9524,7 +9524,7 @@ var require_public_api = __commonJS({
         return value.toString(options);
       return new Document.Document(value, _replacer, options).toString(options);
     }
-    exports.parse = parse6;
+    exports.parse = parse7;
     exports.parseAllDocuments = parseAllDocuments;
     exports.parseDocument = parseDocument;
     exports.stringify = stringify;
@@ -16339,18 +16339,18 @@ var validateAsync = async (schema, value, _ctx) => {
   return result.issues.length === 0;
 };
 var _encode = (_Err) => {
-  const parse6 = _parse(_Err);
+  const parse7 = _parse(_Err);
   const fn = (schema, value, _ctx, _params) => {
     const ctx = _ctx ? { ..._ctx, direction: "backward" } : { direction: "backward" };
-    return parse6(schema, value, ctx, finalizeParams(fn, _params));
+    return parse7(schema, value, ctx, finalizeParams(fn, _params));
   };
   return fn;
 };
 var encode = /* @__PURE__ */ _encode($ZodRealError);
 var _decode = (_Err) => {
-  const parse6 = _parse(_Err);
+  const parse7 = _parse(_Err);
   const fn = (schema, value, _ctx, _params) => {
-    return parse6(schema, value, _ctx, finalizeParams(fn, _params));
+    return parse7(schema, value, _ctx, finalizeParams(fn, _params));
   };
   return fn;
 };
@@ -17845,7 +17845,7 @@ function capSize(inst, size) {
   if (!caps.length)
     return;
   const cap = Math.min(...caps.map((c3) => c3[0]));
-  const parse6 = inst._zod.parse;
+  const parse7 = inst._zod.parse;
   inst._zod.parse = (payload, ctx) => {
     const n3 = size(payload.value);
     if (n3 > cap && !ctx?.skipChecks && ctx?.direction !== "backward") {
@@ -17859,7 +17859,7 @@ function capSize(inst, size) {
         }
       }
     }
-    return parse6(payload, ctx);
+    return parse7(payload, ctx);
   };
 }
 var arraySize = (input2) => Array.isArray(input2) ? input2.length : -1;
@@ -39009,15 +39009,15 @@ var extensionSchema = external_exports.object({
   tokens: external_exports.record(external_exports.string().regex(tokenNamePattern), external_exports.string()).default({})
 });
 
-// src/actions/event.ts
-import { readFile as readFile2 } from "node:fs/promises";
-
 // src/actions/env.ts
 var env = (name) => {
   const value = process.env[name];
   if (!value) throw new Error(`${name} is not set; run this in GitHub Actions`);
   return value;
 };
+
+// src/actions/event.ts
+import { readFile as readFile2 } from "node:fs/promises";
 
 // src/actions/parseOrThrow.ts
 var parseOrThrow2 = (schema, value, where) => {
@@ -39039,6 +39039,8 @@ var parseJsonOrThrow = (schema, text, where) => {
 // src/actions/event.ts
 var eventPayloadSchema = external_exports.looseObject({
   pull_request: external_exports.looseObject({ base: external_exports.looseObject({ ref: external_exports.string(), sha: external_exports.string() }) }).optional(),
+  /** The commits a push brought. */
+  commits: external_exports.array(external_exports.looseObject({ id: external_exports.string() })).optional(),
   /** Whether a push deleted its branch or tag. */
   deleted: external_exports.boolean().optional()
 });
@@ -39088,6 +39090,19 @@ var runAction = async (main) => {
   }
 };
 
+// src/tools/retry.ts
+import { setTimeout as setTimeout3 } from "node:timers/promises";
+var retry = async (step, { delays = [2e3, 1e4], log: log2 } = {}) => {
+  for (const delay of delays)
+    try {
+      return await step();
+    } catch (error63) {
+      log2?.(`${messageOf(error63)}; trying again`);
+      await setTimeout3(delay);
+    }
+  return step();
+};
+
 // src/tools/run.ts
 import { spawn as spawn2 } from "node:child_process";
 var run = (command, args = [], { input: input2, encoding = "utf8", timeout, ...options } = {}) => new Promise((resolve4, reject) => {
@@ -39132,10 +39147,50 @@ var runOrThrow = async (command, args = [], options = {}) => {
   return stdout.trim();
 };
 
+// src/tools/remoteTags.ts
+var parseTags = (text) => {
+  const commits = /* @__PURE__ */ new Map();
+  for (const [, commit, name] of text.matchAll(
+    /^(\S+)\trefs\/tags\/(.+?)(?:\^\{\})?$/gm
+  ))
+    commits.set(name, commit);
+  return [...commits].map(([name, commit]) => ({ name, commit }));
+};
+var remoteTags = async ({
+  server,
+  repository,
+  token,
+  retries,
+  timeout = 3e4
+}) => {
+  const login = Buffer.from(`x-access-token:${token}`).toString("base64");
+  const key = `http.${server}/.extraheader`;
+  return parseTags(
+    await retry(
+      () => runOrThrow("git", ["ls-remote", "--tags", `${server}/${repository}`], {
+        timeout,
+        // In the environment, where no process list shows the token.
+        env: {
+          ...process.env,
+          GIT_TERMINAL_PROMPT: "0",
+          GIT_CONFIG_COUNT: "2",
+          // An empty value drops the header a checkout may have left:
+          // GitHub refuses a request with two.
+          GIT_CONFIG_KEY_0: key,
+          GIT_CONFIG_VALUE_0: "",
+          GIT_CONFIG_KEY_1: key,
+          GIT_CONFIG_VALUE_1: `AUTHORIZATION: basic ${login}`
+        }
+      }),
+      retries
+    )
+  );
+};
+
 // src/detect/detect.ts
 import { existsSync as existsSync3 } from "node:fs";
 import { readFile as readFile4 } from "node:fs/promises";
-import { basename as basename4, join as join5 } from "node:path";
+import { basename as basename5, join as join5 } from "node:path";
 
 // src/detect/event.ts
 var import_semver3 = __toESM(require_semver2(), 1);
@@ -39255,6 +39310,7 @@ var lowestVersion = (versions, floor) => {
     return b3 && (!a3 || (0, import_semver5.compare)(b3, a3) < 0) ? v3 : best;
   });
 };
+var sameMajor = (floor, version2) => (0, import_semver5.validRange)(version2) !== null && (0, import_semver5.subset)(version2, `${String((0, import_semver5.major)(floor))}.x`);
 var nodeVersions = ({
   configured,
   floor,
@@ -39266,7 +39322,84 @@ var nodeVersions = ({
     throw new Error(
       "No Node version to test: set engines.node in package.json, add an .nvmrc, or give the node-versions input"
     );
-  return [...new Set(defaults)];
+  return floor !== void 0 && nvmrc !== void 0 && sameMajor(floor, nvmrc) ? [floor] : [...new Set(defaults)];
+};
+
+// src/detect/releaseCommit.ts
+var import_semver6 = __toESM(require_semver2(), 1);
+var import_yaml = __toESM(require_dist(), 1);
+import { basename as basename4 } from "node:path";
+
+// src/actions/refPattern.ts
+var plainPattern = /^(?!!)[^\s?[\]]+$/;
+var refPattern = (pattern) => new RegExp(
+  `^${pattern.replace(/[.+^${}()|\\]/g, String.raw`\$&`).replace(/\*+/g, (w3) => w3 === "*" ? "([^/]*)" : "(.*)")}$`
+);
+
+// src/detect/releaseCommit.ts
+var maxTagsPerPush = 3;
+var tagsOf = (packages) => packages.flatMap(({ dir, version: version2 }) => {
+  if (version2 === void 0 || (0, import_semver6.valid)(version2) !== version2) return [];
+  return [dir === "." ? version2 : `${basename4(dir)}/${version2}`];
+});
+var triggersSchema = external_exports.looseObject({
+  on: external_exports.looseObject({
+    push: external_exports.looseObject({
+      tags: external_exports.union([external_exports.string().transform((t3) => [t3]), external_exports.array(external_exports.string())])
+    })
+  })
+});
+var runsOnTag = (text, tag) => {
+  let workflow;
+  try {
+    workflow = (0, import_yaml.parse)(text);
+  } catch {
+    return false;
+  }
+  const { data } = triggersSchema.safeParse(workflow);
+  const patterns = data?.on.push.tags ?? [];
+  return (
+    // To GitHub, a + repeats what is before it.
+    patterns.every((p3) => plainPattern.test(p3) && !p3.includes("+")) && patterns.some((p3) => refPattern(p3).test(tag))
+  );
+};
+var releaseTagOn = async ({
+  event,
+  files,
+  candidates,
+  tags
+}) => {
+  if (tags === void 0 || event.name !== "push" || !event.ref.startsWith("refs/heads/"))
+    return void 0;
+  const { sha, workflow, list } = tags;
+  const text = files.find(
+    ({ path: path7 }) => workflow.split("@")[0].endsWith(`/${path7}`)
+  )?.text;
+  const pushed = /* @__PURE__ */ new Set([
+    sha,
+    ...(event.payload.commits ?? []).map(({ id: id2 }) => id2)
+  ]);
+  try {
+    const arrived = (await list()).filter(({ commit }) => pushed.has(commit));
+    const tag = arrived.find(
+      ({ name, commit }) => commit === sha && candidates.includes(name) && runsOnTag(text ?? "", name)
+    )?.name;
+    if (tag === void 0 || arrived.length > maxTagsPerPush) return void 0;
+    return {
+      tag,
+      finding: {
+        level: "notice",
+        message: `This commit is the release ${tag}, and the tag's own run checks it in full, so this run only scans it. To check it in full here too, run the workflow by hand.`
+      }
+    };
+  } catch (error63) {
+    return {
+      finding: {
+        level: "warning",
+        message: `Can't tell whether this commit is a release, so this run checks it in full: ${messageOf(error63)}`
+      }
+    };
+  }
 };
 
 // src/detect/script.ts
@@ -39275,7 +39408,7 @@ ${command}
 )`).join("\n");
 
 // src/detect/workflows.ts
-var import_yaml = __toESM(require_dist(), 1);
+var import_yaml2 = __toESM(require_dist(), 1);
 import { readdir as readdir3, readFile as readFile3 } from "node:fs/promises";
 import { join as join4, sep as sep4 } from "node:path";
 var dirs = [".github/workflows", ".github/actions"];
@@ -39332,7 +39465,7 @@ var duplicateJobs = (files) => files.filter(
   });
   let workflow;
   try {
-    workflow = workflowSchema.parse((0, import_yaml.parse)(text));
+    workflow = workflowSchema.parse((0, import_yaml2.parse)(text));
   } catch {
     return [warn("not a workflow this check can read")];
   }
@@ -39349,7 +39482,8 @@ var duplicateJobs = (files) => files.filter(
 // src/detect/detect.ts
 var manifestSchema2 = external_exports.looseObject({
   engines: external_exports.looseObject({ node: external_exports.string().optional() }).optional(),
-  scripts: external_exports.record(external_exports.string(), external_exports.string()).optional()
+  scripts: external_exports.record(external_exports.string(), external_exports.string()).optional(),
+  version: external_exports.string().optional()
 });
 var nothingToRun = 'echo "package-commands is empty: nothing to run"';
 var readRepoManifest = async (root, dir) => {
@@ -39367,7 +39501,8 @@ var attempt = async (findings, step) => {
 var detect = async ({
   root,
   inputs,
-  event
+  event,
+  tags
 }) => {
   const files = await readWorkflowFiles(root);
   const findings = [...legacyReferences(files), ...duplicateJobs(files)];
@@ -39385,16 +39520,23 @@ var detect = async ({
   );
   const configured = await attempt(problems, () => givenNodeVersions(inputs));
   const oses = await attempt(problems, () => testedRunners(inputs));
-  const engineDirs = [.../* @__PURE__ */ new Set([".", ...packages.map((p3) => p3.dir)])];
+  const dirs2 = [.../* @__PURE__ */ new Set([".", ...packages.map((p3) => p3.dir)])];
+  const manifests = await attempt(
+    problems,
+    () => Promise.all(
+      dirs2.map(async (dir) => ({
+        dir,
+        manifest: await readRepoManifest(root, dir)
+      }))
+    )
+  );
   const floor = await attempt(
     problems,
-    async () => nodeFloor(
-      await Promise.all(
-        engineDirs.map(async (dir) => ({
-          dir,
-          node: (await readRepoManifest(root, dir)).engines?.node
-        }))
-      )
+    () => nodeFloor(
+      (manifests ?? []).map(({ dir, manifest: { engines } }) => ({
+        dir,
+        node: engines?.node
+      }))
     )
   );
   const nvmrc = await attempt(problems, async () => {
@@ -39406,12 +39548,21 @@ var detect = async ({
     () => nodeVersions({ configured, floor, nvmrc })
   );
   findings.push(...problems);
-  if (checkScript === void 0 || docsScript === void 0 || oses === void 0 || versions === void 0 || hasErrors(findings))
+  if (checkScript === void 0 || docsScript === void 0 || oses === void 0 || manifests === void 0 || versions === void 0 || hasErrors(findings))
     return { findings };
   const { checks, release, scanBase } = planEvent(
     event,
-    packages.map((p3) => basename4(p3.dir))
+    packages.map((p3) => basename5(p3.dir))
   );
+  const tested = await releaseTagOn({
+    event,
+    files,
+    candidates: tagsOf(
+      manifests.map(({ dir, manifest: { version: version2 } }) => ({ dir, version: version2 }))
+    ),
+    tags
+  });
+  if (tested !== void 0) findings.push(tested.finding);
   const publishable = packages.filter((p3) => p3.kinds.includes("library")).map((p3) => p3.dir);
   const packs = {
     os: oses[0],
@@ -39435,7 +39586,11 @@ var detect = async ({
       },
       packageScript: checkScript,
       docsScript,
-      jobs: planJobs({ checks, docs: docsScript !== "", release }),
+      jobs: planJobs({
+        checks: checks && tested?.tag === void 0,
+        docs: docsScript !== "",
+        release
+      }),
       scanBase
     }
   };
@@ -39444,17 +39599,29 @@ var detect = async ({
 // src/detect/index.ts
 await runAction(async () => {
   const root = getInput("working-directory") || ".";
+  const sha = await runOrThrow("git", ["rev-parse", "HEAD"], { cwd: root });
   const { findings, plan } = await detect({
     root,
     inputs: Object.fromEntries(
       inputNames.map((name) => [name, getInput(name)])
     ),
-    event: await readEvent()
+    event: await readEvent(),
+    // Someone who runs it all again wants it all to run.
+    tags: getBooleanInput("once-per-release") && env("GITHUB_RUN_ATTEMPT") === "1" ? {
+      sha,
+      workflow: env("GITHUB_WORKFLOW_REF"),
+      list: () => remoteTags({
+        server: env("GITHUB_SERVER_URL"),
+        repository: env("GITHUB_REPOSITORY"),
+        token: getInput("token", { required: true }),
+        retries: { log }
+      })
+    } : void 0
   });
   report(findings);
   if (plan === void 0) return;
   const outputs = {
-    sha: await runOrThrow("git", ["rev-parse", "HEAD"], { cwd: root }),
+    sha,
     shape: plan.detection.shape,
     publishable: plan.publishable,
     "node-floor": plan.nodeFloor,

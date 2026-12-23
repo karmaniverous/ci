@@ -124,6 +124,15 @@ describe('detect', () => {
     });
   });
 
+  it('tests and packs on the floor alone when .nvmrc is of its major', async () => {
+    const { matrix, nodeVersion } = await planOf(workspaces);
+    expect(matrix.include).toEqual([
+      { os: 'ubuntu-24.04', node: '24.22.2', pack: true },
+      { os: 'windows-latest', node: '24.22.2', pack: false },
+    ]);
+    expect(nodeVersion).toBe('24');
+  });
+
   it("checks the tarball on the floor wherever the caller's list has it", async () => {
     const { matrix } = await planOf({ 'package.json': library }, push, {
       ...withDocs,
@@ -186,6 +195,30 @@ describe('detect', () => {
       expect(plan.jobs.includes('publish-docs')).toBe(publishDocs);
     },
   );
+
+  it('only scans a release commit, whatever the repo has, and says why', async () => {
+    const { findings, plan } = await detect({
+      root: await tempRepo({
+        ...workspaces,
+        'packages/core/package.json': { name: 'core', version: '1.2.3' },
+        '.github/workflows/ci.yml': "on: { push: { tags: ['**/*.*.*'] } }",
+      }),
+      inputs: caller,
+      event: push,
+      tags: {
+        sha: 'abc',
+        workflow: 'owner/repo/.github/workflows/ci.yml@refs/heads/main',
+        list: () => Promise.resolve([{ name: 'core/1.2.3', commit: 'abc' }]),
+      },
+    });
+    expect(plan?.jobs).toEqual(['scan']);
+    expect(findings).toEqual([
+      expect.objectContaining({
+        level: 'notice',
+        message: expect.stringContaining('core/1.2.3') as string,
+      }),
+    ]);
+  });
 
   it('reports every problem at once', async () => {
     const messages = await errorsOf(

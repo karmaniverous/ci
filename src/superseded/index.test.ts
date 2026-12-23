@@ -1,33 +1,22 @@
-import { createServer } from 'node:http';
-
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { actionRunner } from '../testing/actionRunner.ts';
+import { useStubServers } from '../testing/stubServer.ts';
 import { useTempRepos } from '../testing/tempRepo.ts';
 
 const superseded = actionRunner('ci-superseded', useTempRepos());
 
-const servers: ReturnType<typeof createServer>[] = [];
-afterEach(() => {
-  for (const server of servers.splice(0)) server.close();
-});
+const startServer = useStubServers();
 
 /** Stand in for GitHub's API; records what it is asked. */
 const startApi = async (status: number, body: object) => {
   const requests: string[] = [];
-  const server = createServer(({ url, headers }, response) => {
-    requests.push(`${url ?? ''} ${headers.authorization ?? ''}`);
+  const url = await startServer(({ url: path, headers }, response) => {
+    requests.push(`${path ?? ''} ${headers.authorization ?? ''}`);
     response.statusCode = status;
     response.end(JSON.stringify(body));
   });
-  servers.push(server);
-  await new Promise<void>((resolve) => {
-    server.listen(0, '127.0.0.1', resolve);
-  });
-  const address = server.address();
-  if (typeof address !== 'object' || address === null)
-    throw new Error('no address');
-  return { requests, url: `http://127.0.0.1:${String(address.port)}` };
+  return { requests, url };
 };
 
 const rerun = (url: string, attempt = '2') =>

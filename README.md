@@ -47,7 +47,7 @@ Every caller has this shape, and only its [`with:` block](#inputs) is the repo's
 
 ## Jobs
 
-`ci / Result` is the one check to require: it fails when any job failed or was cancelled, or when a job the run needed never ran. The weekly schedule runs only Detect, Scan and Result.
+`ci / Result` is the one check to require: it fails when any job failed or was cancelled, or when a job the run needed never ran. The weekly schedule runs only Detect, Scan and Result, and so does a push to a branch of [a commit that is a release](#one-full-run-per-release).
 
 - **Detect** reads the repo's `package.json` files, `.nvmrc` and `.github`, with no install, and works out the rest of the run. It fails, with every problem at once, when an [input](#inputs) is missing, invalid or doesn't fit the repo, when no Node version suits every package's `engines.node` or none sets a lowest version, or when a workflow still references a `gha-workflows` repo. It warns when one of the repo's own workflows runs the tests or the pack check.
 - **Scan** checks the commit Detect resolved, with no install:
@@ -57,6 +57,18 @@ Every caller has this shape, and only its [`with:` block](#inputs) is the repo's
 - **Docs** runs the `docs-commands`, if there are any, on Linux and the Node version in `.nvmrc` (or else the last one Checks tests), and fails when they write no new `docs/index.html`.
 - **Publish Docs** deploys that site to GitHub Pages on a regular release tag (`1.2.3`, or `core/1.2.3` for the package in a folder named `core`), once every other job passed. A prerelease tag publishes nothing. Sites go live in the order their runs get there, so after pushing several tags at once, check that the newest commit's site is the one showing, and re-run its Publish Docs job if not (within a week; after that, re-run it all). GitHub starts no run at all for more than three tags in one push.
 - **Result** gives the run its verdict.
+
+### One full run per release
+
+A release pushes one commit three times: to `main`, as a tag, and as a `release/` branch. The tag's run is the full one, because it also publishes the docs. In the other two, Detect finds the tag, says so in a notice, and leaves out Checks and Docs, so look at the tag's run to see whether a release passed.
+
+Detect looks for the tag that the version in a `package.json` would have (`1.2.3`, or `core/1.2.3` for the package in a folder named `core`), and leaves jobs out only when that tag names the very commit pushed and the caller's `tags` filter covers it. In every other case the run is a full one: a merge to `main`, a fix pushed to a `release/` branch, a tag pushed after its commit's run began, more than three tags on the commits pushed, since GitHub then starts no run for any tag, a `tags` filter with a special character other than `*`, or no answer from GitHub. A run started by hand, or with "Re-run all jobs", is always full.
+
+So push a release as `npm run release` does: one at a time, with an account's own token. Detect can't see these cases, where the tag has no full run of its own:
+
+- a workflow pushed the tag with its `GITHUB_TOKEN`, for which GitHub starts no run;
+- more than three tags went up in one push, some of them on commits that GitHub already had, or on more commits than it lists for a push (2,048);
+- the caller's job has an `if` that leaves tags out.
 
 ### What can't be set from a workflow
 
@@ -71,7 +83,7 @@ The caller's `with:` block. Each input is a JSON array in a string.
 | --- | --- | --- |
 | `package-commands` | The commands that check the repo and build what it publishes | an error: `'[]'` runs none |
 | `docs-commands` | The commands that build the docs site into `docs/` | an error when the root `package.json` has a `docs` script, where `'[]'` builds none; a repo without the script must leave it out |
-| `node-versions` | The Node versions to test, on every OS | the `engines.node` floor and `.nvmrc` (one entry if equal) |
+| `node-versions` | The Node versions to test, on every OS | the `engines.node` floor, and `.nvmrc` when its major is another one |
 | `os` | The OSes to test on: `linux`, `windows-latest`, or [another Ubuntu version](#the-ubuntu-version) | `linux` and `windows-latest` |
 
 ```yaml
@@ -88,7 +100,7 @@ with:
 
 `ci` never guesses a command: a job that skipped a script the repo doesn't have would pass having checked nothing. The commands run in Bash on both OSes, each in a shell of its own at the repo root, and stop at the first that fails. Each job starts from a fresh install, so a job's commands must build whatever they need.
 
-The **floor** is the lowest Node version that every package's `engines.node` accepts, the root's included; a template package is left out.
+The **floor** is the lowest Node version that every package's `engines.node` accepts, the root's included; a template package is left out. When `.nvmrc` names a version of the same major, only the floor is tested: what works there works on the later releases of that major, which are what people are likely to have on their own machines. An `.nvmrc` that isn't plainly of that major, such as `lts/*` or `lts/krypton`, is tested too.
 
 ### The Ubuntu version
 

@@ -21,7 +21,7 @@ on:
         type: string
         required: false
       node-versions:
-        description: The Node versions to test, as a JSON array. By default, the lowest that engines.node accepts and the one in .nvmrc.
+        description: The Node versions to test, as a JSON array. By default, the lowest that engines.node accepts, and the one in .nvmrc when its major is another one.
         type: string
         required: false
       os:
@@ -75,6 +75,7 @@ jobs:
           docs-commands: ${{ inputs.docs-commands }}
           node-versions: ${{ inputs.node-versions }}
           os: ${{ inputs.os }}
+          once-per-release: true
 
   scan:
     name: Scan

@@ -10,13 +10,21 @@ inputs:
     required: false
     default: ''
   node-versions:
-    description: The Node versions to test, as a JSON array. By default, the Node floor and .nvmrc's.
+    description: The Node versions to test, as a JSON array. By default, the Node floor, and .nvmrc's when its major is another one.
     required: false
     default: ''
   os:
     description: The OSes to test on, as a JSON array of linux (Ubuntu 24.04), windows-latest, or an Ubuntu runner by name, such as ubuntu-26.04 or ubuntu-latest. By default, linux and windows-latest.
     required: false
     default: ''
+  once-per-release:
+    description: true plans only Scan for a push to a branch whose commit a release tag names, when the workflow also runs on that tag, whose own run checks the commit in full.
+    required: false
+    default: 'false'
+  token:
+    description: A token that can read the repo's contents, to look the release tag up. Only once-per-release uses it.
+    required: false
+    default: ${{ github.token }}
   working-directory:
     description: The repo root, relative to the workspace.
     required: false

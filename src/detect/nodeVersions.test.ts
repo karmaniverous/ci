@@ -84,6 +84,12 @@ describe('nodeVersions', () => {
   it.each([
     ['22.13.0', '24', ['22.13.0', '24']],
     ['24.0.0', '24.0.0', ['24.0.0']],
+    // One major: the floor alone.
+    ['24.22.2', '24', ['24.22.2']],
+    ['24.22.2', '24.24.0', ['24.22.2']],
+    // These can become another major.
+    ['24.22.2', '>=24', ['24.22.2', '>=24']],
+    ['24.22.2', 'lts/*', ['24.22.2', 'lts/*']],
     ['22.13.0', undefined, ['22.13.0']],
     [undefined, '24', ['24']],
   ])('defaults to floor %s and .nvmrc %s', (floor, nvmrc, versions) => {
