@@ -1,20 +1,19 @@
-import { createServer } from 'node:http';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { git, useGitRepos } from '../testing/gitRepo.ts';
+import { useStubServers } from '../testing/stubServer.ts';
 import { useTempRepos } from '../testing/tempRepo.ts';
 import { parseTags, remoteTags } from './remoteTags.ts';
 
-const servers: ReturnType<typeof createServer>[] = [];
 afterEach(() => {
   vi.unstubAllEnvs();
-  for (const server of servers.splice(0)) server.close();
 });
 
 const tempRepo = useTempRepos();
 const gitRepo = useGitRepos(tempRepo);
+const startServer = useStubServers();
 
 describe('parseTags', () => {
   it("takes git's own list, with the commit of both kinds of tag", async () => {
@@ -36,21 +35,13 @@ describe('parseTags', () => {
 describe('remoteTags', () => {
   it('signs in with the token alone, tries again, and fails when refused', async () => {
     const seen: string[][] = [];
-    const server = createServer(({ rawHeaders }, response) => {
+    const url = await startServer(({ rawHeaders }, response) => {
       seen.push(
         rawHeaders.filter((_, i) => /^authorization$/i.test(rawHeaders[i - 1])),
       );
       response.statusCode = 403;
       response.end();
     });
-    servers.push(server);
-    await new Promise<void>((resolve) => {
-      server.listen(0, '127.0.0.1', resolve);
-    });
-    const address = server.address();
-    if (typeof address !== 'object' || address === null)
-      throw new Error('no address');
-    const url = `http://127.0.0.1:${String(address.port)}`;
     // What a checkout that keeps its credentials leaves.
     const home = await tempRepo({
       config: `[http "${url}/"]\n  extraheader = AUTHORIZATION: basic old\n`,
@@ -66,5 +57,18 @@ describe('remoteTags', () => {
     ).rejects.toThrow('403');
     const login = Buffer.from('x-access-token:secret').toString('base64');
     expect(seen).toEqual([[`basic ${login}`], [`basic ${login}`]]);
+  });
+
+  it('gives up on a server that never answers', async () => {
+    const url = await startServer(() => undefined);
+    await expect(
+      remoteTags({
+        server: url,
+        repository: 'owner/repo',
+        token: 'secret',
+        retries: { delays: [] },
+        timeout: 500,
+      }),
+    ).rejects.toThrow('git took over 0.5 seconds');
   });
 });

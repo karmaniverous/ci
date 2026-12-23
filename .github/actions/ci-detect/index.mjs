@@ -39160,13 +39160,15 @@ var remoteTags = async ({
   server,
   repository,
   token,
-  retries
+  retries,
+  timeout = 3e4
 }) => {
   const login = Buffer.from(`x-access-token:${token}`).toString("base64");
   const key = `http.${server}/.extraheader`;
   return parseTags(
     await retry(
       () => runOrThrow("git", ["ls-remote", "--tags", `${server}/${repository}`], {
+        timeout,
         // In the environment, where no process list shows the token.
         env: {
           ...process.env,

@@ -64,7 +64,11 @@ A release pushes one commit three times: to `main`, as a tag, and as a `release/
 
 Detect looks for the tag that the version in a `package.json` would have (`1.2.3`, or `core/1.2.3` for the package in a folder named `core`), and leaves jobs out only when that tag names the very commit pushed and the caller's `tags` filter covers it. In every other case the run is a full one: a merge to `main`, a fix pushed to a `release/` branch, a tag pushed after its commit's run began, more than three tags on the commits pushed, since GitHub then starts no run for any tag, a `tags` filter with a special character other than `*`, or no answer from GitHub. A run started by hand, or with "Re-run all jobs", is always full.
 
-So push a release's tag as `npm run release` does, with an account's own token. GitHub starts no run for a tag that a workflow pushes with its `GITHUB_TOKEN`, and Detect can't tell; nor can it tell that the caller's job has an `if` that leaves tags out.
+So push a release as `npm run release` does: one at a time, with an account's own token. Detect can't see these cases, where the tag has no full run of its own:
+
+- a workflow pushed the tag with its `GITHUB_TOKEN`, for which GitHub starts no run;
+- more than three tags went up in one push, some of them on commits that GitHub already had, or on more commits than it lists for a push (2,048);
+- the caller's job has an `if` that leaves tags out.
 
 ### What can't be set from a workflow
 

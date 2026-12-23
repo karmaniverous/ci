@@ -24,6 +24,8 @@ export interface TagSource {
   token: string;
   /** How a failed attempt is retried. */
   retries?: RetryOptions;
+  /** The longest one attempt may take, in milliseconds; 30 seconds by default. */
+  timeout?: number;
 }
 
 /**
@@ -47,13 +49,14 @@ export const parseTags = (text: string): RemoteTag[] => {
  *
  * @param source - The repo and how to reach it.
  * @returns Every tag with its commit.
- * @throws Error when GitHub doesn't answer or refuses.
+ * @throws Error when GitHub refuses, or doesn't answer in time.
  */
 export const remoteTags = async ({
   server,
   repository,
   token,
   retries,
+  timeout = 30_000,
 }: TagSource): Promise<RemoteTag[]> => {
   const login = Buffer.from(`x-access-token:${token}`).toString('base64');
   const key = `http.${server}/.extraheader`;
@@ -61,6 +64,7 @@ export const remoteTags = async ({
     await retry(
       () =>
         runOrThrow('git', ['ls-remote', '--tags', `${server}/${repository}`], {
+          timeout,
           // In the environment, where no process list shows the token.
           env: {
             ...process.env,
