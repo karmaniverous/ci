@@ -72,7 +72,7 @@ The caller's `with:` block. Each input is a JSON array in a string.
 | `package-commands` | The commands that check the repo and build what it publishes | an error: `'[]'` runs none |
 | `docs-commands` | The commands that build the docs site into `docs/` | an error when the root `package.json` has a `docs` script, where `'[]'` builds none; a repo without the script must leave it out |
 | `node-versions` | The Node versions to test, on every OS | the `engines.node` floor and `.nvmrc` (one entry if equal) |
-| `os` | The runners to test on: `ubuntu-latest`, `windows-latest` | both |
+| `os` | The OSes to test on: `linux`, `windows-latest`, or [another Ubuntu version](#the-ubuntu-version) | `linux` and `windows-latest` |
 
 ```yaml
 with:
@@ -89,6 +89,20 @@ with:
 `ci` never guesses a command: a job that skipped a script the repo doesn't have would pass having checked nothing. The commands run in Bash on both OSes, each in a shell of its own at the repo root, and stop at the first that fails. Each job starts from a fresh install, so a job's commands must build whatever they need.
 
 The **floor** is the lowest Node version that every package's `engines.node` accepts, the root's included; a template package is left out.
+
+### The Ubuntu version
+
+`linux` is Ubuntu 24.04. Every repo tests on it by default, and it stays there when GitHub moves `ubuntu-latest`: a later version comes with a release of `ci`, for all of them at once.
+
+To test on another version, name its runner in `os`: `ubuntu-24.04`, `ubuntu-26.04`, or `ubuntu-latest` to follow GitHub.
+
+```yaml
+with:
+  package-commands: '["npm run verify"]'
+  os: '["ubuntu-26.04", "windows-latest"]'
+```
+
+This changes the Checks jobs. The other jobs, Docs included, stay on Ubuntu 24.04.
 
 ## Exceptions
 

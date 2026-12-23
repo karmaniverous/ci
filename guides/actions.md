@@ -221,7 +221,7 @@ jobs:
       package-commands: '["npm run verify"]'
 ```
 
-- It tests on Linux and Windows, at the Node floor and `.nvmrc`'s version. For other choices, give the workflow `os` and `node-versions` inputs and pass them to `ci-detect`: `os: '["ubuntu-latest"]'` is Linux only.
+- It tests on Linux and Windows, at the Node floor and `.nvmrc`'s version. For other choices, give the workflow `os` and `node-versions` inputs and pass them to `ci-detect`: `os: '["linux"]'` is Linux only. `linux` is Ubuntu 24.04, also when `ubuntu-latest` has moved on; name a runner instead, such as `ubuntu-26.04` or `ubuntu-latest`, to [test on another version](../README.md#the-ubuntu-version). The matrix covers the `checks` job only: the others run where their own `runs-on` says.
 - `Result` fails when a planned job isn't among its `needs`. This workflow has no docs job, so a repo with a `docs` script passes `docs-commands: '[]'`; list the command that builds them under `package-commands` to check them. To publish them, add the `docs` and `publish-docs` jobs from [this repo's workflow](../.github/workflows/ci.yml), and both to `result`'s `needs`.
 - `contains(fromJSON(…jobs), '…')` is what keeps the weekly schedule to the scan. A job of your own needs a condition of its own, such as `github.event_name != 'schedule'`. List it in `result`'s `needs`, where its failure counts, planned or not.
 - Require one check: `ci / Result`, the calling job's name and then the called one's.

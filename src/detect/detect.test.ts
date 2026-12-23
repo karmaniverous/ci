@@ -78,8 +78,8 @@ describe('detect', () => {
       nodeVersion: '24',
       matrix: {
         include: [
-          { os: 'ubuntu-latest', node: '22.13.0', pack: true },
-          { os: 'ubuntu-latest', node: '24', pack: false },
+          { os: 'ubuntu-24.04', node: '22.13.0', pack: true },
+          { os: 'ubuntu-24.04', node: '24', pack: false },
           { os: 'windows-latest', node: '22.13.0', pack: false },
           { os: 'windows-latest', node: '24', pack: false },
         ],
@@ -128,7 +128,7 @@ describe('detect', () => {
     const { matrix } = await planOf({ 'package.json': library }, push, {
       ...withDocs,
       'node-versions': '["24", "22.13.0"]',
-      os: '["ubuntu-latest"]',
+      os: '["linux"]',
     });
     expect(matrix.include.map((leg) => leg.pack)).toEqual([false, true]);
   });
@@ -148,7 +148,7 @@ describe('detect', () => {
       await planOf(
         { 'package.json': { name: 'app', private: true }, '.nvmrc': '24' },
         push,
-        { 'node-versions': '["24.1.0", "24.2.0"]', os: '["ubuntu-latest"]' },
+        { 'node-versions': '["24.1.0", "24.2.0"]', os: '["linux"]' },
       ),
     ).toMatchObject({
       publishable: [],

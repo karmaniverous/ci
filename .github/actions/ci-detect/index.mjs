@@ -39144,7 +39144,14 @@ var planEvent = ({ name, ref, payload }, folders) => ({
 // src/detect/inputs.ts
 var import_semver4 = __toESM(require_semver2(), 1);
 var distinct = (items) => new Set(items).size === items.length;
-var osSchema = external_exports.enum(["ubuntu-latest", "windows-latest"]);
+var linuxRunner = "ubuntu-24.04";
+var runnerSchema = external_exports.enum([
+  "ubuntu-24.04",
+  "ubuntu-26.04",
+  "ubuntu-latest",
+  "windows-latest"
+]);
+var osSchema = external_exports.enum(["linux", ...runnerSchema.options]).transform((os7) => os7 === "linux" ? linuxRunner : os7);
 var nodeVersionSchema = external_exports.string().trim().refine(
   (v3) => /^lts\/\S+$/.test(v3) || v3 !== "" && (0, import_semver4.validRange)(v3) !== null,
   'not a Node version (such as "24", "24.22.2" or "lts/*")'
@@ -39160,7 +39167,7 @@ var inputNames = [
 ];
 var read = (schema, name, inputs) => inputs[name].trim() === "" ? void 0 : parseJsonOrThrow(schema, inputs[name], `${name} input`);
 var givenNodeVersions = (inputs) => read(nodeVersionsSchema, "node-versions", inputs);
-var testedOses = (inputs) => read(osListSchema, "os", inputs) ?? ["ubuntu-latest", "windows-latest"];
+var testedRunners = (inputs) => read(osListSchema, "os", inputs) ?? [linuxRunner, "windows-latest"];
 var packageCommands = (inputs) => {
   const commands = read(commandsSchema, "package-commands", inputs);
   if (commands === void 0)
@@ -39365,7 +39372,7 @@ var detect = async ({
     () => toScript(docsCommands(inputs, manifest.scripts?.docs !== void 0))
   );
   const configured = await attempt(problems, () => givenNodeVersions(inputs));
-  const oses = await attempt(problems, () => testedOses(inputs));
+  const oses = await attempt(problems, () => testedRunners(inputs));
   const engineDirs = [.../* @__PURE__ */ new Set([".", ...packages.map((p3) => p3.dir)])];
   const floor = await attempt(
     problems,

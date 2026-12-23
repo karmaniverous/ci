@@ -1,12 +1,18 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { z } from 'zod';
 
 import {
   docsCommands,
   givenNodeVersions,
+  linuxRunner,
   nodeVersionSchema,
   packageCommands,
   type RawInputs,
-  testedOses,
+  testedRunners,
 } from './inputs.ts';
 
 const given = (inputs: Partial<RawInputs>): RawInputs => ({
@@ -86,20 +92,45 @@ describe('givenNodeVersions', () => {
   });
 });
 
-describe('testedOses', () => {
-  it('returns the runners, Linux and Windows when they are left out', () => {
-    expect(testedOses(given({ os: '["windows-latest"]' }))).toEqual([
-      'windows-latest',
-    ]);
-    expect(testedOses(given({}))).toEqual(['ubuntu-latest', 'windows-latest']);
+describe('testedRunners', () => {
+  it('defaults to one Ubuntu version and Windows', () => {
+    expect(testedRunners(given({}))).toEqual([linuxRunner, 'windows-latest']);
+  });
+
+  it.each([
+    ['["linux"]', [linuxRunner]],
+    ['["windows-latest"]', ['windows-latest']],
+    ['["ubuntu-26.04", "windows-latest"]', ['ubuntu-26.04', 'windows-latest']],
+    ['["ubuntu-latest"]', ['ubuntu-latest']],
+  ])('reads %s', (text, runners) => {
+    expect(testedRunners(given({ os: text }))).toEqual(runners);
   });
 
   it.each([
     ['[]', 'name at least one OS'],
     ['["ubuntu-latest", "ubuntu-latest"]', 'an OS repeats'],
+    ['["linux", "ubuntu-24.04"]', 'an OS repeats'],
     ['["macos-latest"]', 'ubuntu-latest'],
+    ['["ubuntu-24.4"]', 'ubuntu-24.04'],
   ])('refuses %s', (text, message) => {
-    expect(() => testedOses(given({ os: text }))).toThrow(message);
+    expect(() => testedRunners(given({ os: text }))).toThrow(message);
+  });
+
+  it("is where the workflow's own jobs run too", async () => {
+    const { jobs } = z
+      .object({
+        jobs: z.record(z.string(), z.object({ 'runs-on': z.string() })),
+      })
+      .parse(
+        parse(
+          await readFile(
+            join(import.meta.dirname, '../../.github/workflows/ci.yml'),
+            'utf8',
+          ),
+        ),
+      );
+    const runners = new Set(Object.values(jobs).map((job) => job['runs-on']));
+    expect(runners).toEqual(new Set([linuxRunner, '${{ matrix.os }}']));
   });
 });
 

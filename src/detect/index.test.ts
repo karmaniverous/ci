@@ -33,7 +33,7 @@ describe('ci-detect', () => {
         'package-commands': '["a", "b"]',
         'docs-commands': '["c"]',
         'node-versions': '["24.1.0"]',
-        os: '["ubuntu-latest"]',
+        os: '["linux"]',
       },
     );
     expect(code).toBe(0);
@@ -43,8 +43,7 @@ describe('ci-detect', () => {
       publishable: '["."]',
       'node-floor': '',
       'node-version': '24',
-      matrix:
-        '{"include":[{"os":"ubuntu-latest","node":"24.1.0","pack":true}]}',
+      matrix: '{"include":[{"os":"ubuntu-24.04","node":"24.1.0","pack":true}]}',
       'package-script': '(\na\n)\n(\nb\n)',
       'docs-script': '(\nc\n)',
       jobs: '["scan","checks","docs"]',
