@@ -14475,7 +14475,7 @@ function useColor() {
 var program = new Command2();
 
 // node_modules/@karmaniverous/repo-tools/dist/index.js
-import { dirname as dirname3, basename as basename3, join as join4, resolve as resolve3, relative as relative3, sep as sep3, isAbsolute } from "node:path";
+import { dirname as dirname3, basename as basename3, join as join$1, resolve as resolve3, relative as relative3, sep as sep3, isAbsolute } from "node:path";
 
 // node_modules/@karmaniverous/repo-tools/dist/chunks/detectRepo-CjYlwhyQ.js
 import { readFile, readdir as readdir2 } from "node:fs/promises";
@@ -38966,8 +38966,8 @@ var folderSchema = external_exports.enum([
 var folderOrder = folderSchema.options;
 var scriptMapSchema = external_exports.record(external_exports.string(), external_exports.string());
 var packageTemplateSchema = external_exports.strictObject({
-  /** Canonical scripts: added when missing, replaced when different. */
-  scripts: scriptMapSchema.default({}),
+  /** Canonical scripts: added when missing, replaced when different; `null` drops one an earlier layer names, leaving it to the repo. */
+  scripts: external_exports.record(external_exports.string(), external_exports.string().nullable()).default({}),
   /** The repo's defaults: added when missing, never compared. */
   scriptDefaults: scriptMapSchema.default({})
 });
@@ -38989,6 +38989,10 @@ var extensionSchema = external_exports.object({
   templates: external_exports.string().refine((path7) => isAbsolute(path7), "must be an absolute path"),
   /** Destinations of `repo-tools` whole files that its own templates replace; any other duplicate is an error. */
   replaces: external_exports.array(external_exports.string().min(1)).default([]),
+  /** Scripts of `repo-tools`' `package.json` templates that its own templates replace, or drop with `null`; any other script named twice is an error. */
+  replacesScripts: external_exports.array(external_exports.string().min(1)).default([]),
+  /** Destinations of its own whole files that `sync` writes once and then leaves to the repo. */
+  seeds: external_exports.array(external_exports.string().min(1)).default([]),
   /** Its own tokens; a name `repo-tools` already defines is an error. */
   tokens: external_exports.record(external_exports.string().regex(tokenNamePattern), external_exports.string()).default({})
 });
@@ -39119,7 +39123,7 @@ var runOrThrow = async (command, args = [], options = {}) => {
 // src/detect/detect.ts
 import { existsSync as existsSync3 } from "node:fs";
 import { readFile as readFile4 } from "node:fs/promises";
-import { basename as basename4, join as join6 } from "node:path";
+import { basename as basename4, join as join5 } from "node:path";
 
 // src/detect/event.ts
 var import_semver3 = __toESM(require_semver2(), 1);
@@ -39254,14 +39258,14 @@ ${command}
 // src/detect/workflows.ts
 var import_yaml = __toESM(require_dist(), 1);
 import { readdir as readdir3, readFile as readFile3 } from "node:fs/promises";
-import { join as join5, sep as sep4 } from "node:path";
+import { join as join4, sep as sep4 } from "node:path";
 var dirs = [".github/workflows", ".github/actions"];
 var isMissing = (error63) => error63 instanceof Error && "code" in error63 && error63.code === "ENOENT";
 var readWorkflowFiles = async (root) => {
   const paths = [];
   for (const dir of dirs)
     try {
-      const entries = await readdir3(join5(root, dir), { recursive: true });
+      const entries = await readdir3(join4(root, dir), { recursive: true });
       paths.push(
         ...entries.filter((e8) => /\.ya?ml$/.test(e8)).map((e8) => `${dir}/${e8.split(sep4).join("/")}`)
       );
@@ -39271,7 +39275,7 @@ var readWorkflowFiles = async (root) => {
   return Promise.all(
     paths.sort().map(async (path7) => ({
       path: path7,
-      text: await readFile3(join5(root, path7), "utf8")
+      text: await readFile3(join4(root, path7), "utf8")
     }))
   );
 };
@@ -39330,7 +39334,7 @@ var manifestSchema2 = external_exports.looseObject({
 });
 var nothingToRun = 'echo "package-commands is empty: nothing to run"';
 var readRepoManifest = async (root, dir) => {
-  const path7 = join6(root, dir, "package.json");
+  const path7 = join5(root, dir, "package.json");
   return parseJsonOrThrow(manifestSchema2, await readFile4(path7, "utf8"), path7);
 };
 var attempt = async (findings, step) => {
@@ -39375,7 +39379,7 @@ var detect = async ({
     )
   );
   const nvmrc = await attempt(problems, async () => {
-    const path7 = join6(root, ".nvmrc");
+    const path7 = join5(root, ".nvmrc");
     return existsSync3(path7) ? nvmrcVersion(await readFile4(path7, "utf8")) : void 0;
   });
   const versions = problems.length > 0 ? void 0 : await attempt(
