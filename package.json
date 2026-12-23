@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@actions/core": "^3.0.1",
-    "@karmaniverous/repo-tools": "^0.3.0",
+    "@karmaniverous/repo-tools": "^0.3.1",
     "semver": "^7.8.6",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
