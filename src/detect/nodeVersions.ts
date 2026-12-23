@@ -4,7 +4,14 @@
  *
  * @module
  */
-import { compare, minVersion, satisfies, validRange } from 'semver';
+import {
+  compare,
+  major,
+  minVersion,
+  satisfies,
+  subset,
+  validRange,
+} from 'semver';
 
 import { nodeVersionSchema } from './inputs.ts';
 
@@ -101,9 +108,13 @@ export interface NodeVersionSources {
   nvmrc: string | undefined;
 }
 
+/** Whether a version, as `.nvmrc` names it, is always of the same major as the floor. A name such as `lts/*` moves on. */
+const sameMajor = (floor: string, version: string): boolean =>
+  validRange(version) !== null && subset(version, `${String(major(floor))}.x`);
+
 /**
  * The Node versions Checks tests: the `node-versions` input, or else the
- * floor and the `.nvmrc` version (one entry when they are equal).
+ * floor, and the `.nvmrc` version when its major is another one.
  *
  * @param sources - What the repo states.
  * @returns The versions, in order.
@@ -120,5 +131,7 @@ export const nodeVersions = ({
     throw new Error(
       'No Node version to test: set engines.node in package.json, add an .nvmrc, or give the node-versions input',
     );
-  return [...new Set(defaults)];
+  return floor !== undefined && nvmrc !== undefined && sameMajor(floor, nvmrc)
+    ? [floor]
+    : [...new Set(defaults)];
 };

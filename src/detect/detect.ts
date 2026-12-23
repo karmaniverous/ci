@@ -32,6 +32,7 @@ import {
   nodeVersions,
   nvmrcVersion,
 } from './nodeVersions.ts';
+import { releaseTagOn, type TagLookup, tagsOf } from './releaseCommit.ts';
 import { toScript } from './script.ts';
 import {
   duplicateJobs,
@@ -42,6 +43,7 @@ import {
 const manifestSchema = z.looseObject({
   engines: z.looseObject({ node: z.string().optional() }).optional(),
   scripts: z.record(z.string(), z.string()).optional(),
+  version: z.string().optional(),
 });
 
 /** The script for `'[]'`. Checks fails on an empty one, which is how a lost one arrives. */
@@ -83,6 +85,8 @@ export interface DetectInput {
   inputs: RawInputs;
   /** The event that started the run. */
   event: RunEvent;
+  /** How to find a release's tag, for a run that leaves a release commit to the tag's own run; every run is a full one when absent. */
+  tags?: TagLookup | undefined;
 }
 
 const readRepoManifest = async (root: string, dir: string) => {
@@ -114,6 +118,7 @@ export const detect = async ({
   root,
   inputs,
   event,
+  tags,
 }: DetectInput): Promise<{ findings: Finding[]; plan?: RunPlan }> => {
   const files = await readWorkflowFiles(root);
   const findings = [...legacyReferences(files), ...duplicateJobs(files)];
@@ -132,15 +137,21 @@ export const detect = async ({
   const configured = await attempt(problems, () => givenNodeVersions(inputs));
   const oses = await attempt(problems, () => testedRunners(inputs));
 
-  const engineDirs = [...new Set(['.', ...packages.map((p) => p.dir)])];
-  const floor = await attempt(problems, async () =>
+  const dirs = [...new Set(['.', ...packages.map((p) => p.dir)])];
+  const manifests = await attempt(problems, () =>
+    Promise.all(
+      dirs.map(async (dir) => ({
+        dir,
+        manifest: await readRepoManifest(root, dir),
+      })),
+    ),
+  );
+  const floor = await attempt(problems, () =>
     nodeFloor(
-      await Promise.all(
-        engineDirs.map(async (dir) => ({
-          dir,
-          node: (await readRepoManifest(root, dir)).engines?.node,
-        })),
-      ),
+      (manifests ?? []).map(({ dir, manifest: { engines } }) => ({
+        dir,
+        node: engines?.node,
+      })),
     ),
   );
   const nvmrc = await attempt(problems, async () => {
@@ -160,6 +171,7 @@ export const detect = async ({
     checkScript === undefined ||
     docsScript === undefined ||
     oses === undefined ||
+    manifests === undefined ||
     versions === undefined ||
     hasErrors(findings)
   )
@@ -169,6 +181,15 @@ export const detect = async ({
     event,
     packages.map((p) => basename(p.dir)),
   );
+  const tested = await releaseTagOn({
+    event,
+    files,
+    candidates: tagsOf(
+      manifests.map(({ dir, manifest: { version } }) => ({ dir, version })),
+    ),
+    tags,
+  });
+  if (tested !== undefined) findings.push(tested.finding);
   // The packages repo-tools' pack check covers.
   const publishable = packages
     .filter((p) => p.kinds.includes('library'))
@@ -198,7 +219,11 @@ export const detect = async ({
       },
       packageScript: checkScript,
       docsScript,
-      jobs: planJobs({ checks, docs: docsScript !== '', release }),
+      jobs: planJobs({
+        checks: checks && tested?.tag === undefined,
+        docs: docsScript !== '',
+        release,
+      }),
       scanBase,
     },
   };

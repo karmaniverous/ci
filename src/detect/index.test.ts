@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { actionRunner } from '../testing/actionRunner.ts';
 import { git, useGitRepos } from '../testing/gitRepo.ts';
+import { useStubApi } from '../testing/stubApi.ts';
 import { type RepoFiles, useTempRepos } from '../testing/tempRepo.ts';
 
 const tempRepo = useTempRepos();
 const gitRepo = useGitRepos(tempRepo);
 const detect = actionRunner('ci-detect', tempRepo);
+const startApi = useStubApi();
 
 const runAction = async (
   files: RepoFiles,
@@ -15,7 +17,7 @@ const runAction = async (
   const root = await gitRepo({ '.nvmrc': '24', ...files });
   const result = await detect({
     cwd: root,
-    inputs,
+    inputs: { 'once-per-release': 'false', ...inputs },
     payload: { pull_request: { base: { ref: 'main', sha: 'abc' } } },
     env: {
       GITHUB_EVENT_NAME: 'pull_request',
@@ -73,4 +75,51 @@ describe('ci-detect', () => {
     expect(stdout).toContain('::error::package-commands is required');
     expect(outputs).toEqual({});
   });
+
+  it.each([
+    ['true', '["scan"]', '::notice::This commit is the release 1.2.3'],
+    ['false', '["scan","checks"]', ''],
+  ])(
+    'with once-per-release %s, plans %s for a push of a tagged commit to main',
+    async (oncePerRelease, jobs, notice) => {
+      const root = await gitRepo({
+        'package.json': { name: 'lib', version: '1.2.3' },
+        '.nvmrc': '24',
+        '.github/workflows/ci.yml': "on: { push: { tags: ['*.*.*'] } }",
+      });
+      const sha = await git(root, 'rev-parse', 'HEAD');
+      const { url, requests } = await startApi((path) =>
+        path.includes('/ref/')
+          ? { object: { sha: 'tag-object', type: 'tag' } }
+          : { object: { sha, type: 'commit' } },
+      );
+      const { code, stdout, outputs } = await detect({
+        cwd: root,
+        inputs: {
+          'package-commands': '["a"]',
+          'once-per-release': oncePerRelease,
+          token: 'secret',
+        },
+        env: {
+          GITHUB_API_URL: url,
+          GITHUB_EVENT_NAME: 'push',
+          GITHUB_REF: 'refs/heads/main',
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_WORKFLOW_REF:
+            'owner/repo/.github/workflows/ci.yml@refs/heads/main',
+        },
+      });
+      expect(code).toBe(0);
+      expect(outputs.jobs).toBe(jobs);
+      expect(stdout).toContain(notice);
+      expect(requests).toEqual(
+        notice === ''
+          ? []
+          : [
+              '/repos/owner/repo/git/ref/tags/1.2.3 Bearer secret',
+              '/repos/owner/repo/git/tags/tag-object Bearer secret',
+            ],
+      );
+    },
+  );
 });

@@ -19,9 +19,9 @@ var __commonJS = (cb, mod) => function __require2() {
     throw mod = 0, e8;
   }
 };
-var __export = (target, all) => {
+var __export = (target2, all) => {
   for (var name in all)
-    __defProp(target, name, { get: all[name], enumerable: true });
+    __defProp(target2, name, { get: all[name], enumerable: true });
 };
 var __copyProps = (to2, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -31,12 +31,12 @@ var __copyProps = (to2, from, except, desc) => {
   }
   return to2;
 };
-var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+var __toESM = (mod, isNodeMode, target2) => (target2 = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
   // If the importer is in node compatibility mode or this is not an ESM
   // file that has been converted to a CommonJS file using a Babel-
   // compatible transform (i.e. "__esModule" has not been set), then set
   // "default" to the CommonJS "module.exports" for node compatibility.
-  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target2, "default", { value: mod, enumerable: true }) : target2,
   mod
 ));
 
@@ -539,7 +539,7 @@ var require_parse = __commonJS({
   "node_modules/semver/functions/parse.js"(exports, module) {
     "use strict";
     var SemVer = require_semver();
-    var parse6 = (version2, options, throwErrors = false) => {
+    var parse7 = (version2, options, throwErrors = false) => {
       if (version2 instanceof SemVer) {
         return version2;
       }
@@ -552,7 +552,7 @@ var require_parse = __commonJS({
         throw er3;
       }
     };
-    module.exports = parse6;
+    module.exports = parse7;
   }
 });
 
@@ -560,12 +560,12 @@ var require_parse = __commonJS({
 var require_valid = __commonJS({
   "node_modules/semver/functions/valid.js"(exports, module) {
     "use strict";
-    var parse6 = require_parse();
-    var valid3 = (version2, options) => {
-      const v3 = parse6(version2, options);
+    var parse7 = require_parse();
+    var valid4 = (version2, options) => {
+      const v3 = parse7(version2, options);
       return v3 ? v3.version : null;
     };
-    module.exports = valid3;
+    module.exports = valid4;
   }
 });
 
@@ -573,9 +573,9 @@ var require_valid = __commonJS({
 var require_clean = __commonJS({
   "node_modules/semver/functions/clean.js"(exports, module) {
     "use strict";
-    var parse6 = require_parse();
+    var parse7 = require_parse();
     var clean = (version2, options) => {
-      const s3 = parse6(version2.trim().replace(/^[=v]+/, ""), options);
+      const s3 = parse7(version2.trim().replace(/^[=v]+/, ""), options);
       return s3 ? s3.version : null;
     };
     module.exports = clean;
@@ -610,10 +610,10 @@ var require_inc = __commonJS({
 var require_diff = __commonJS({
   "node_modules/semver/functions/diff.js"(exports, module) {
     "use strict";
-    var parse6 = require_parse();
+    var parse7 = require_parse();
     var diff = (version1, version2) => {
-      const v1 = parse6(version1, null, true);
-      const v22 = parse6(version2, null, true);
+      const v1 = parse7(version1, null, true);
+      const v22 = parse7(version2, null, true);
       const comparison = v1.compare(v22);
       if (comparison === 0) {
         return null;
@@ -655,8 +655,8 @@ var require_major = __commonJS({
   "node_modules/semver/functions/major.js"(exports, module) {
     "use strict";
     var SemVer = require_semver();
-    var major = (a3, loose) => new SemVer(a3, loose).major;
-    module.exports = major;
+    var major2 = (a3, loose) => new SemVer(a3, loose).major;
+    module.exports = major2;
   }
 });
 
@@ -684,9 +684,9 @@ var require_patch = __commonJS({
 var require_prerelease = __commonJS({
   "node_modules/semver/functions/prerelease.js"(exports, module) {
     "use strict";
-    var parse6 = require_parse();
+    var parse7 = require_parse();
     var prerelease2 = (version2, options) => {
-      const parsed = parse6(version2, options);
+      const parsed = parse7(version2, options);
       return parsed && parsed.prerelease.length ? parsed.prerelease : null;
     };
     module.exports = prerelease2;
@@ -872,7 +872,7 @@ var require_coerce = __commonJS({
   "node_modules/semver/functions/coerce.js"(exports, module) {
     "use strict";
     var SemVer = require_semver();
-    var parse6 = require_parse();
+    var parse7 = require_parse();
     var { safeRe: re3, t: t3 } = require_re();
     var coerce = (version2, options) => {
       if (version2 instanceof SemVer) {
@@ -902,12 +902,12 @@ var require_coerce = __commonJS({
       if (match === null) {
         return null;
       }
-      const major = match[2];
+      const major2 = match[2];
       const minor = match[3] || "0";
       const patch = match[4] || "0";
       const prerelease2 = options.includePrerelease && match[5] ? `-${match[5]}` : "";
       const build = options.includePrerelease && match[6] ? `+${match[6]}` : "";
-      return parse6(`${major}.${minor}.${patch}${prerelease2}${build}`, options);
+      return parse7(`${major2}.${minor}.${patch}${prerelease2}${build}`, options);
     };
     module.exports = coerce;
   }
@@ -917,7 +917,7 @@ var require_coerce = __commonJS({
 var require_truncate = __commonJS({
   "node_modules/semver/functions/truncate.js"(exports, module) {
     "use strict";
-    var parse6 = require_parse();
+    var parse7 = require_parse();
     var constants3 = require_constants();
     var SemVer = require_semver();
     var truncate = (version2, truncation, options) => {
@@ -929,7 +929,7 @@ var require_truncate = __commonJS({
     };
     var cloneInputVersion = (version2, options) => {
       const versionStringToParse = version2 instanceof SemVer ? version2.version : version2;
-      return parse6(versionStringToParse, options);
+      return parse7(versionStringToParse, options);
     };
     var doTruncation = (version2, truncation) => {
       if (isPrerelease(truncation)) {
@@ -2003,7 +2003,7 @@ var require_subset = __commonJS({
     var { ANY } = Comparator;
     var satisfies3 = require_satisfies();
     var compare3 = require_compare();
-    var subset = (sub, dom, options = {}) => {
+    var subset2 = (sub, dom, options = {}) => {
       if (sub === dom) {
         return true;
       }
@@ -2152,7 +2152,7 @@ var require_subset = __commonJS({
       const comp = compare3(a3.semver, b3.semver, options);
       return comp < 0 ? a3 : comp > 0 ? b3 : b3.operator === "<" && a3.operator === "<=" ? b3 : a3;
     };
-    module.exports = subset;
+    module.exports = subset2;
   }
 });
 
@@ -2164,12 +2164,12 @@ var require_semver2 = __commonJS({
     var constants3 = require_constants();
     var SemVer = require_semver();
     var identifiers = require_identifiers();
-    var parse6 = require_parse();
-    var valid3 = require_valid();
+    var parse7 = require_parse();
+    var valid4 = require_valid();
     var clean = require_clean();
     var inc = require_inc();
     var diff = require_diff();
-    var major = require_major();
+    var major2 = require_major();
     var minor = require_minor();
     var patch = require_patch();
     var prerelease2 = require_prerelease();
@@ -2201,14 +2201,14 @@ var require_semver2 = __commonJS({
     var ltr = require_ltr();
     var intersects = require_intersects();
     var simplifyRange = require_simplify();
-    var subset = require_subset();
+    var subset2 = require_subset();
     module.exports = {
-      parse: parse6,
-      valid: valid3,
+      parse: parse7,
+      valid: valid4,
       clean,
       inc,
       diff,
-      major,
+      major: major2,
       minor,
       patch,
       prerelease: prerelease2,
@@ -2240,7 +2240,7 @@ var require_semver2 = __commonJS({
       ltr,
       intersects,
       simplifyRange,
-      subset,
+      subset: subset2,
       SemVer,
       re: internalRe.re,
       src: internalRe.src,
@@ -8631,12 +8631,12 @@ var require_parser = __commonJS({
       }
       return prev.splice(i3, prev.length);
     }
-    function arrayPushArray(target, source) {
+    function arrayPushArray(target2, source) {
       if (source.length < 1e5)
-        Array.prototype.push.apply(target, source);
+        Array.prototype.push.apply(target2, source);
       else
         for (let i3 = 0; i3 < source.length; ++i3)
-          target.push(source[i3]);
+          target2.push(source[i3]);
     }
     function fixFlowSeqItems(fc) {
       if (fc.start.type === "flow-seq-start") {
@@ -9483,7 +9483,7 @@ var require_public_api = __commonJS({
       }
       return doc;
     }
-    function parse6(src, reviver, options) {
+    function parse7(src, reviver, options) {
       let _reviver = void 0;
       if (typeof reviver === "function") {
         _reviver = reviver;
@@ -9524,7 +9524,7 @@ var require_public_api = __commonJS({
         return value.toString(options);
       return new Document.Document(value, _replacer, options).toString(options);
     }
-    exports.parse = parse6;
+    exports.parse = parse7;
     exports.parseAllDocuments = parseAllDocuments;
     exports.parseDocument = parseDocument;
     exports.stringify = stringify;
@@ -12728,9 +12728,9 @@ Expecting one of '${allowedValues.join("', '")}'`);
    * @param {string} invalidArgumentMessage
    * @private
    */
-  _callParseArg(target, value, previous, invalidArgumentMessage) {
+  _callParseArg(target2, value, previous, invalidArgumentMessage) {
     try {
-      return target.parseArg(value, previous);
+      return target2.parseArg(value, previous);
     } catch (err) {
       if (err.code === "commander.invalidArgument") {
         const message = `${invalidArgumentMessage} ${err.message}`;
@@ -13919,10 +13919,10 @@ Expecting one of '${allowedValues.join("', '")}'`);
       const optionKey = option2.attributeName();
       const optionValue = this.getOptionValue(optionKey);
       const negativeOption = this.options.find(
-        (target) => target.negate && optionKey === target.attributeName()
+        (target2) => target2.negate && optionKey === target2.attributeName()
       );
       const positiveOption = this.options.find(
-        (target) => !target.negate && optionKey === target.attributeName()
+        (target2) => !target2.negate && optionKey === target2.attributeName()
       );
       if (negativeOption && (negativeOption.presetArg === void 0 && optionValue === false || negativeOption.presetArg !== void 0 && optionValue === negativeOption.presetArg)) {
         return negativeOption;
@@ -15229,8 +15229,8 @@ function defineLazy(object2, key, getter) {
 function objectClone(obj) {
   return Object.create(Object.getPrototypeOf(obj), Object.getOwnPropertyDescriptors(obj));
 }
-function assignProp(target, prop, value) {
-  Object.defineProperty(target, prop, {
+function assignProp(target2, prop, value) {
+  Object.defineProperty(target2, prop, {
     value,
     writable: true,
     enumerable: true,
@@ -15244,8 +15244,8 @@ function rawShape(def) {
 function sourceShape(schema) {
   return rawShape(schema._zod.def) ?? schema._zod.def.shape;
 }
-function deferProp(target, key, getter) {
-  Object.defineProperty(target, key, {
+function deferProp(target2, key, getter) {
+  Object.defineProperty(target2, key, {
     get() {
       const value = getter();
       assignProp(this, key, value);
@@ -15255,36 +15255,36 @@ function deferProp(target, key, getter) {
     configurable: true
   });
 }
-function putProp(target, key, value) {
-  if (key in target)
-    assignProp(target, key, value);
+function putProp(target2, key, value) {
+  if (key in target2)
+    assignProp(target2, key, value);
   else
-    target[key] = value;
+    target2[key] = value;
 }
-function mirrorShape(target, source, keys, wrap) {
+function mirrorShape(target2, source, keys, wrap) {
   const raw = sourceShape(source);
   for (const key of keys) {
     const desc = Object.getOwnPropertyDescriptor(raw, key);
     if (!desc.enumerable)
       continue;
     if (desc.get) {
-      deferProp(target, key, () => {
+      deferProp(target2, key, () => {
         const value = source._zod.def.shape[key];
         return wrap ? wrap(value, key) : value;
       });
     } else
-      putProp(target, key, wrap ? wrap(desc.value, key) : desc.value);
+      putProp(target2, key, wrap ? wrap(desc.value, key) : desc.value);
   }
 }
-function mirrorProps(target, source) {
+function mirrorProps(target2, source) {
   for (const key of Reflect.ownKeys(source)) {
     const desc = Object.getOwnPropertyDescriptor(source, key);
     if (!desc.enumerable)
       continue;
     if (desc.get)
-      deferProp(target, key, () => source[key]);
+      deferProp(target2, key, () => source[key]);
     else
-      putProp(target, key, desc.value);
+      putProp(target2, key, desc.value);
   }
 }
 function mergeDefs(...defs) {
@@ -15463,35 +15463,35 @@ function normalizeParams(_params) {
   return params;
 }
 function createTransparentProxy(getter) {
-  let target;
+  let target2;
   return new Proxy({}, {
     get(_3, prop, receiver) {
-      target ?? (target = getter());
-      return Reflect.get(target, prop, receiver);
+      target2 ?? (target2 = getter());
+      return Reflect.get(target2, prop, receiver);
     },
     set(_3, prop, value, receiver) {
-      target ?? (target = getter());
-      return Reflect.set(target, prop, value, receiver);
+      target2 ?? (target2 = getter());
+      return Reflect.set(target2, prop, value, receiver);
     },
     has(_3, prop) {
-      target ?? (target = getter());
-      return Reflect.has(target, prop);
+      target2 ?? (target2 = getter());
+      return Reflect.has(target2, prop);
     },
     deleteProperty(_3, prop) {
-      target ?? (target = getter());
-      return Reflect.deleteProperty(target, prop);
+      target2 ?? (target2 = getter());
+      return Reflect.deleteProperty(target2, prop);
     },
     ownKeys(_3) {
-      target ?? (target = getter());
-      return Reflect.ownKeys(target);
+      target2 ?? (target2 = getter());
+      return Reflect.ownKeys(target2);
     },
     getOwnPropertyDescriptor(_3, prop) {
-      target ?? (target = getter());
-      return Reflect.getOwnPropertyDescriptor(target, prop);
+      target2 ?? (target2 = getter());
+      return Reflect.getOwnPropertyDescriptor(target2, prop);
     },
     defineProperty(_3, prop, descriptor) {
-      target ?? (target = getter());
-      return Reflect.defineProperty(target, prop, descriptor);
+      target2 ?? (target2 = getter());
+      return Reflect.defineProperty(target2, prop, descriptor);
     }
   });
 }
@@ -15974,10 +15974,10 @@ function $constructor(name, initializer3, proto, params) {
       let up = own2;
       while (up && up !== ctorProto)
         up = Object.getPrototypeOf(up);
-      const target = up ?? own2;
-      if (!initialized.has(target)) {
-        initialized.add(target);
-        members(target, protoMembers);
+      const target2 = up ?? own2;
+      if (!initialized.has(target2)) {
+        initialized.add(target2);
+        members(target2, protoMembers);
       }
     }
     const proto2 = _3.prototype;
@@ -16339,18 +16339,18 @@ var validateAsync = async (schema, value, _ctx) => {
   return result.issues.length === 0;
 };
 var _encode = (_Err) => {
-  const parse6 = _parse(_Err);
+  const parse7 = _parse(_Err);
   const fn = (schema, value, _ctx, _params) => {
     const ctx = _ctx ? { ..._ctx, direction: "backward" } : { direction: "backward" };
-    return parse6(schema, value, ctx, finalizeParams(fn, _params));
+    return parse7(schema, value, ctx, finalizeParams(fn, _params));
   };
   return fn;
 };
 var encode = /* @__PURE__ */ _encode($ZodRealError);
 var _decode = (_Err) => {
-  const parse6 = _parse(_Err);
+  const parse7 = _parse(_Err);
   const fn = (schema, value, _ctx, _params) => {
-    return parse6(schema, value, _ctx, finalizeParams(fn, _params));
+    return parse7(schema, value, _ctx, finalizeParams(fn, _params));
   };
   return fn;
 };
@@ -17845,7 +17845,7 @@ function capSize(inst, size) {
   if (!caps.length)
     return;
   const cap = Math.min(...caps.map((c3) => c3[0]));
-  const parse6 = inst._zod.parse;
+  const parse7 = inst._zod.parse;
   inst._zod.parse = (payload, ctx) => {
     const n3 = size(payload.value);
     if (n3 > cap && !ctx?.skipChecks && ctx?.direction !== "backward") {
@@ -17859,7 +17859,7 @@ function capSize(inst, size) {
         }
       }
     }
-    return parse6(payload, ctx);
+    return parse7(payload, ctx);
   };
 }
 var arraySize = (input2) => Array.isArray(input2) ? input2.length : -1;
@@ -27489,8 +27489,8 @@ function withParser(schema, parser) {
     installCompiledUserMethods(clone2, schema, parser);
   return clone2;
 }
-function installCompiledUserMethods(target, source, parser) {
-  const targetAny = target;
+function installCompiledUserMethods(target2, source, parser) {
+  const targetAny = target2;
   const sourceAny = source;
   if (typeof sourceAny.safeParse === "function") {
     const originalSafeParse = sourceAny.safeParse;
@@ -30093,26 +30093,26 @@ function _stringFormat(Class2, format2, fnOrRegex, _params = {}) {
 }
 
 // node_modules/zod/v4/core/to-json-schema.js
-function assignProps(target, ...sources) {
+function assignProps(target2, ...sources) {
   for (const source of sources) {
     for (const key of Reflect.ownKeys(source)) {
       if (Object.prototype.propertyIsEnumerable.call(source, key)) {
-        assignProp(target, key, source[key]);
+        assignProp(target2, key, source[key]);
       }
     }
   }
-  return target;
+  return target2;
 }
 function initializeContext(params) {
-  let target = params?.target ?? "draft-2020-12";
-  if (target === "draft-4")
-    target = "draft-04";
-  if (target === "draft-7")
-    target = "draft-07";
+  let target2 = params?.target ?? "draft-2020-12";
+  if (target2 === "draft-4")
+    target2 = "draft-04";
+  if (target2 === "draft-7")
+    target2 = "draft-07";
   return {
     processors: params.processors ?? {},
     metadataRegistry: params?.metadata ?? globalRegistry,
-    target,
+    target: target2,
     unrepresentable: params?.unrepresentable ?? "throw",
     override: params?.override ?? (() => {
     }),
@@ -30412,12 +30412,12 @@ function finalize(ctx, schema) {
     if (ref) {
       flattenRef(ref);
       const refSeen = ctx.seen.get(ref);
-      const refSchema = refSeen.schema;
-      if (refSchema.$ref && (ctx.target === "draft-07" || ctx.target === "draft-04" || ctx.target === "openapi-3.0")) {
+      const refSchema2 = refSeen.schema;
+      if (refSchema2.$ref && (ctx.target === "draft-07" || ctx.target === "draft-04" || ctx.target === "openapi-3.0")) {
         schema2.allOf = schema2.allOf ?? [];
-        schema2.allOf.push(refSchema);
+        schema2.allOf.push(refSchema2);
       } else {
-        assignProps(schema2, refSchema);
+        assignProps(schema2, refSchema2);
       }
       assignProps(schema2, _cached);
       const isParentRef = zodSchema._zod.parent === ref;
@@ -30430,7 +30430,7 @@ function finalize(ctx, schema) {
           }
         }
       }
-      if (refSchema.$ref && refSeen.def) {
+      if (refSchema2.$ref && refSeen.def) {
         for (const key in schema2) {
           if (key === "$ref" || key === "allOf")
             continue;
@@ -30615,8 +30615,8 @@ var createToJSONSchemaMethod = (schema, processors = {}) => (params) => {
   return finalize(ctx, schema);
 };
 var createStandardJSONSchemaMethod = (schema, io2, processors = {}) => (params) => {
-  const { libraryOptions, target } = params ?? {};
-  const ctx = initializeContext({ ...libraryOptions ?? {}, target, io: io2, processors });
+  const { libraryOptions, target: target2 } = params ?? {};
+  const ctx = initializeContext({ ...libraryOptions ?? {}, target: target2, io: io2, processors });
   processSchema(schema, ctx);
   extractDefs(ctx, schema);
   return finalize(ctx, schema);
@@ -31810,8 +31810,8 @@ var ZodType = /* @__PURE__ */ $constructor("ZodType", (inst, def) => {
   catch(params) {
     return _catch2(this, params);
   },
-  pipe(target) {
-    return pipe(this, target);
+  pipe(target2) {
+    return pipe(this, target2);
   },
   readonly() {
     return readonly(this);
@@ -39009,15 +39009,15 @@ var extensionSchema = external_exports.object({
   tokens: external_exports.record(external_exports.string().regex(tokenNamePattern), external_exports.string()).default({})
 });
 
-// src/actions/event.ts
-import { readFile as readFile2 } from "node:fs/promises";
-
 // src/actions/env.ts
 var env = (name) => {
   const value = process.env[name];
   if (!value) throw new Error(`${name} is not set; run this in GitHub Actions`);
   return value;
 };
+
+// src/actions/event.ts
+import { readFile as readFile2 } from "node:fs/promises";
 
 // src/actions/parseOrThrow.ts
 var parseOrThrow2 = (schema, value, where) => {
@@ -39088,6 +39088,46 @@ var runAction = async (main) => {
   }
 };
 
+// src/tools/retry.ts
+import { setTimeout as setTimeout3 } from "node:timers/promises";
+var retry = async (step, { delays = [2e3, 1e4], log: log2 } = {}) => {
+  for (const delay of delays)
+    try {
+      return await step();
+    } catch (error63) {
+      log2?.(`${messageOf(error63)}; trying again`);
+      await setTimeout3(delay);
+    }
+  return step();
+};
+
+// src/tools/githubRef.ts
+var refSchema = external_exports.object({
+  object: external_exports.object({ sha: external_exports.string(), type: external_exports.string().optional() })
+});
+var target = ({ api, repository, token, retries }, path7, what) => retry(async () => {
+  const response = await fetch(`${api}/repos/${repository}/git/${path7}`, {
+    headers: {
+      accept: "application/vnd.github+json",
+      authorization: `Bearer ${token}`,
+      "user-agent": "karmaniverous-ci"
+    }
+  });
+  if (response.status === 404) return void 0;
+  if (!response.ok)
+    throw new Error(
+      `GitHub answered ${String(response.status)} for the ${what}`
+    );
+  return parseOrThrow2(refSchema, await response.json(), what).object;
+}, retries);
+var refCommit = async (access2, kind, name) => {
+  const what = `${kind} ${name}`;
+  const path7 = name.split("/").map(encodeURIComponent).join("/");
+  const folder = kind === "branch" ? "heads" : "tags";
+  const object2 = await target(access2, `ref/${folder}/${path7}`, what);
+  return object2?.type === "tag" ? (await target(access2, `tags/${object2.sha}`, what))?.sha : object2?.sha;
+};
+
 // src/tools/run.ts
 import { spawn as spawn2 } from "node:child_process";
 var run = (command, args = [], { input: input2, encoding = "utf8", timeout, ...options } = {}) => new Promise((resolve4, reject) => {
@@ -39135,7 +39175,7 @@ var runOrThrow = async (command, args = [], options = {}) => {
 // src/detect/detect.ts
 import { existsSync as existsSync3 } from "node:fs";
 import { readFile as readFile4 } from "node:fs/promises";
-import { basename as basename4, join as join5 } from "node:path";
+import { basename as basename5, join as join5 } from "node:path";
 
 // src/detect/event.ts
 var import_semver3 = __toESM(require_semver2(), 1);
@@ -39255,6 +39295,7 @@ var lowestVersion = (versions, floor) => {
     return b3 && (!a3 || (0, import_semver5.compare)(b3, a3) < 0) ? v3 : best;
   });
 };
+var sameMajor = (floor, version2) => (0, import_semver5.validRange)(version2) !== null && (0, import_semver5.subset)(version2, `${String((0, import_semver5.major)(floor))}.x`);
 var nodeVersions = ({
   configured,
   floor,
@@ -39266,7 +39307,77 @@ var nodeVersions = ({
     throw new Error(
       "No Node version to test: set engines.node in package.json, add an .nvmrc, or give the node-versions input"
     );
-  return [...new Set(defaults)];
+  return floor !== void 0 && nvmrc !== void 0 && sameMajor(floor, nvmrc) ? [floor] : [...new Set(defaults)];
+};
+
+// src/detect/releaseCommit.ts
+var import_semver6 = __toESM(require_semver2(), 1);
+var import_yaml = __toESM(require_dist(), 1);
+import { basename as basename4 } from "node:path";
+
+// src/actions/refPattern.ts
+var plainPattern = /^(?!!)[^\s?[\]]+$/;
+var refPattern = (pattern) => new RegExp(
+  `^${pattern.replace(/[.+^${}()|\\]/g, String.raw`\$&`).replace(/\*+/g, (w3) => w3 === "*" ? "([^/]*)" : "(.*)")}$`
+);
+
+// src/detect/releaseCommit.ts
+var maxTagsPerPush = 3;
+var tagsOf = (packages) => packages.flatMap(({ dir, version: version2 }) => {
+  if (version2 === void 0 || (0, import_semver6.valid)(version2) !== version2) return [];
+  return [dir === "." ? version2 : `${basename4(dir)}/${version2}`];
+});
+var triggersSchema = external_exports.looseObject({
+  on: external_exports.looseObject({
+    push: external_exports.looseObject({
+      tags: external_exports.union([external_exports.string().transform((t3) => [t3]), external_exports.array(external_exports.string())])
+    })
+  })
+});
+var runsOnTag = (text, tag) => {
+  let workflow;
+  try {
+    workflow = (0, import_yaml.parse)(text);
+  } catch {
+    return false;
+  }
+  const { data } = triggersSchema.safeParse(workflow);
+  const patterns = data?.on.push.tags ?? [];
+  return patterns.every((p3) => plainPattern.test(p3)) && patterns.some((p3) => refPattern(p3).test(tag));
+};
+var releaseTagOn = async ({
+  event,
+  files,
+  candidates,
+  tags
+}) => {
+  if (tags === void 0 || event.name !== "push" || !event.ref.startsWith("refs/heads/"))
+    return void 0;
+  const { sha, workflow, commitOf } = tags;
+  const text = files.find(
+    ({ path: path7 }) => workflow.split("@")[0].endsWith(`/${path7}`)
+  )?.text;
+  const covered = candidates.filter((tag) => runsOnTag(text ?? "", tag));
+  try {
+    const commits = await Promise.all(covered.map(commitOf));
+    const here = covered.filter((_3, i3) => commits[i3] === sha);
+    if (here.length === 0 || here.length > maxTagsPerPush) return void 0;
+    const [tag] = here;
+    return {
+      tag,
+      finding: {
+        level: "notice",
+        message: `This commit is the release ${tag}, and the tag's own run checks it in full, so this run only scans it. To check it in full here too, run the workflow by hand.`
+      }
+    };
+  } catch (error63) {
+    return {
+      finding: {
+        level: "warning",
+        message: `Can't tell whether this commit is a release, so this run checks it in full: ${messageOf(error63)}`
+      }
+    };
+  }
 };
 
 // src/detect/script.ts
@@ -39275,7 +39386,7 @@ ${command}
 )`).join("\n");
 
 // src/detect/workflows.ts
-var import_yaml = __toESM(require_dist(), 1);
+var import_yaml2 = __toESM(require_dist(), 1);
 import { readdir as readdir3, readFile as readFile3 } from "node:fs/promises";
 import { join as join4, sep as sep4 } from "node:path";
 var dirs = [".github/workflows", ".github/actions"];
@@ -39332,7 +39443,7 @@ var duplicateJobs = (files) => files.filter(
   });
   let workflow;
   try {
-    workflow = workflowSchema.parse((0, import_yaml.parse)(text));
+    workflow = workflowSchema.parse((0, import_yaml2.parse)(text));
   } catch {
     return [warn("not a workflow this check can read")];
   }
@@ -39349,7 +39460,8 @@ var duplicateJobs = (files) => files.filter(
 // src/detect/detect.ts
 var manifestSchema2 = external_exports.looseObject({
   engines: external_exports.looseObject({ node: external_exports.string().optional() }).optional(),
-  scripts: external_exports.record(external_exports.string(), external_exports.string()).optional()
+  scripts: external_exports.record(external_exports.string(), external_exports.string()).optional(),
+  version: external_exports.string().optional()
 });
 var nothingToRun = 'echo "package-commands is empty: nothing to run"';
 var readRepoManifest = async (root, dir) => {
@@ -39367,7 +39479,8 @@ var attempt = async (findings, step) => {
 var detect = async ({
   root,
   inputs,
-  event
+  event,
+  tags
 }) => {
   const files = await readWorkflowFiles(root);
   const findings = [...legacyReferences(files), ...duplicateJobs(files)];
@@ -39385,16 +39498,23 @@ var detect = async ({
   );
   const configured = await attempt(problems, () => givenNodeVersions(inputs));
   const oses = await attempt(problems, () => testedRunners(inputs));
-  const engineDirs = [.../* @__PURE__ */ new Set([".", ...packages.map((p3) => p3.dir)])];
+  const dirs2 = [.../* @__PURE__ */ new Set([".", ...packages.map((p3) => p3.dir)])];
+  const manifests = await attempt(
+    problems,
+    () => Promise.all(
+      dirs2.map(async (dir) => ({
+        dir,
+        manifest: await readRepoManifest(root, dir)
+      }))
+    )
+  );
   const floor = await attempt(
     problems,
-    async () => nodeFloor(
-      await Promise.all(
-        engineDirs.map(async (dir) => ({
-          dir,
-          node: (await readRepoManifest(root, dir)).engines?.node
-        }))
-      )
+    () => nodeFloor(
+      (manifests ?? []).map(({ dir, manifest: { engines } }) => ({
+        dir,
+        node: engines?.node
+      }))
     )
   );
   const nvmrc = await attempt(problems, async () => {
@@ -39406,12 +39526,21 @@ var detect = async ({
     () => nodeVersions({ configured, floor, nvmrc })
   );
   findings.push(...problems);
-  if (checkScript === void 0 || docsScript === void 0 || oses === void 0 || versions === void 0 || hasErrors(findings))
+  if (checkScript === void 0 || docsScript === void 0 || oses === void 0 || manifests === void 0 || versions === void 0 || hasErrors(findings))
     return { findings };
   const { checks, release, scanBase } = planEvent(
     event,
-    packages.map((p3) => basename4(p3.dir))
+    packages.map((p3) => basename5(p3.dir))
   );
+  const tested = await releaseTagOn({
+    event,
+    files,
+    candidates: tagsOf(
+      manifests.map(({ dir, manifest: { version: version2 } }) => ({ dir, version: version2 }))
+    ),
+    tags
+  });
+  if (tested !== void 0) findings.push(tested.finding);
   const publishable = packages.filter((p3) => p3.kinds.includes("library")).map((p3) => p3.dir);
   const packs = {
     os: oses[0],
@@ -39435,7 +39564,11 @@ var detect = async ({
       },
       packageScript: checkScript,
       docsScript,
-      jobs: planJobs({ checks, docs: docsScript !== "", release }),
+      jobs: planJobs({
+        checks: checks && tested?.tag === void 0,
+        docs: docsScript !== "",
+        release
+      }),
       scanBase
     }
   };
@@ -39444,17 +39577,32 @@ var detect = async ({
 // src/detect/index.ts
 await runAction(async () => {
   const root = getInput("working-directory") || ".";
+  const sha = await runOrThrow("git", ["rev-parse", "HEAD"], { cwd: root });
   const { findings, plan } = await detect({
     root,
     inputs: Object.fromEntries(
       inputNames.map((name) => [name, getInput(name)])
     ),
-    event: await readEvent()
+    event: await readEvent(),
+    tags: getBooleanInput("once-per-release") ? {
+      sha,
+      workflow: env("GITHUB_WORKFLOW_REF"),
+      commitOf: (tag) => refCommit(
+        {
+          api: env("GITHUB_API_URL"),
+          repository: env("GITHUB_REPOSITORY"),
+          token: getInput("token", { required: true }),
+          retries: { log }
+        },
+        "tag",
+        tag
+      )
+    } : void 0
   });
   report(findings);
   if (plan === void 0) return;
   const outputs = {
-    sha: await runOrThrow("git", ["rev-parse", "HEAD"], { cwd: root }),
+    sha,
     shape: plan.detection.shape,
     publishable: plan.publishable,
     "node-floor": plan.nodeFloor,

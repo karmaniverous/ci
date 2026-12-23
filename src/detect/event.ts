@@ -10,7 +10,7 @@ import type { RunEvent } from '../actions/event.ts';
 
 /** What the event means for the run. */
 export interface EventPlan {
-  /** Whether every job runs; only Scan does on the weekly schedule. */
+  /** Whether more than Scan runs; the weekly schedule runs only that. */
   checks: boolean;
   /** Whether the event is a push of a regular release tag. */
   release: boolean;

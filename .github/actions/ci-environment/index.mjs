@@ -20225,13 +20225,16 @@ var runAction = async (main) => {
   }
 };
 
+// src/actions/refPattern.ts
+var plainPattern = /^(?!!)[^\s?[\]]+$/;
+var refPattern = (pattern) => new RegExp(
+  `^${pattern.replace(/[.+^${}()|\\]/g, String.raw`\$&`).replace(/\*+/g, (w) => w === "*" ? "([^/]*)" : "(.*)")}$`
+);
+
 // src/environment/environment.ts
 var wildcards = (text) => text.match(/\*+/g) ?? [];
 var environmentsSchema = external_exports.record(
-  external_exports.string().regex(
-    /^(?!!)[^\s?[\]]+$/,
-    "not a branch pattern; only * and ** are special"
-  ),
+  external_exports.string().regex(plainPattern, "not a branch pattern; only * and ** are special"),
   external_exports.string().trim().min(1, "name the environment")
 ).superRefine((map2, context) => {
   for (const [pattern, environment] of Object.entries(map2)) {
@@ -20245,13 +20248,10 @@ var environmentsSchema = external_exports.record(
       });
   }
 });
-var toRegExp = (pattern) => new RegExp(
-  `^${pattern.replace(/[.+^${}()|\\]/g, String.raw`\$&`).replace(/\*+/g, (w) => w === "*" ? "([^/]*)" : "(.*)")}$`
-);
 var environmentOf = (branch, map2) => {
   if (Object.hasOwn(map2, branch)) return map2[branch];
   for (const [pattern, environment] of Object.entries(map2)) {
-    const match = toRegExp(pattern).exec(branch);
+    const match = refPattern(pattern).exec(branch);
     if (match === null) continue;
     if (!environment.includes("*")) return environment;
     const name = environment.replace("*", () => match[1]);
