@@ -238,7 +238,7 @@ npm run verify
 - `npm run verify:repo`, the last step of `verify`, fails on a stale bundle, on a reference to this repo in any form but GitHub's self-repository path (`$/`), and on an actionlint error. It downloads the pinned actionlint; set `ACTIONLINT_BIN` to use one you have.
 - `npx tsx scripts/secret-scan-e2e.ts` runs the secret scan end to end against a made-up provider. Set `TRUFFLEHOG_BIN` to use a TruffleHog you have; the built action, which downloads its own, is then not run.
 - `npx tsx scripts/npm-audit-e2e.ts` runs the built audit action on a made-up repo with a critical advisory.
-- [`self.yml`](.github/workflows/self.yml) calls the workflow by local path, so a pull request here runs the workflow it changes, and runs the actions on both OSes. This repo publishes no package and has no docs, so `scripts/action-fixtures.ts` makes small repos to run those actions on. Only its `Action tests` jobs do that: require both of them here, besides `ci / Result`.
+- [`self.yml`](.github/workflows/self.yml) calls the workflow by local path, so a pull request here runs the workflow it changes, and runs the actions on Ubuntu 24.04, `ubuntu-latest` and Windows. This repo publishes no package and has no docs, so `scripts/action-fixtures.ts` makes small repos to run those actions on. Only its `Action tests` jobs do that: require all of them here, besides `ci / Result`.
 
 ## License
 
