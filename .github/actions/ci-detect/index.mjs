@@ -14477,7 +14477,7 @@ var program = new Command2();
 // node_modules/@karmaniverous/repo-tools/dist/index.js
 import { dirname as dirname3, basename as basename3, join as join$1, resolve as resolve3, relative as relative3, sep as sep3, isAbsolute } from "node:path";
 
-// node_modules/@karmaniverous/repo-tools/dist/chunks/detectRepo-CjYlwhyQ.js
+// node_modules/@karmaniverous/repo-tools/dist/chunks/detectRepo-CGUYLoRk.js
 import { readFile, readdir as readdir2 } from "node:fs/promises";
 import { join as join3, relative as relative2, resolve as resolve2 } from "node:path";
 
@@ -34198,7 +34198,7 @@ function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 
-// node_modules/@karmaniverous/repo-tools/dist/chunks/detectRepo-CjYlwhyQ.js
+// node_modules/@karmaniverous/repo-tools/dist/chunks/detectRepo-CGUYLoRk.js
 import { existsSync as existsSync2 } from "node:fs";
 
 // node_modules/glob/dist/esm/index.min.js
@@ -38578,7 +38578,7 @@ var $2 = class {
 };
 R2.Minimatch = $2, R2.escape = rr2, R2.unescape = P2;
 
-// node_modules/@karmaniverous/repo-tools/dist/chunks/detectRepo-CjYlwhyQ.js
+// node_modules/@karmaniverous/repo-tools/dist/chunks/detectRepo-CGUYLoRk.js
 var serviceDir = "packages/service";
 var dependsOn = (manifest, dep) => dep in (manifest.dependencies ?? {}) || dep in (manifest.devDependencies ?? {});
 var detectKinds = ({ dir, manifest, hasViteConfig }) => {
@@ -38593,6 +38593,7 @@ var detectKinds = ({ dir, manifest, hasViteConfig }) => {
   return kinds;
 };
 var hasBin = ({ bin }) => typeof bin === "string" ? bin.length > 0 : Object.keys(bin ?? {}).length > 0;
+var hasApi = (manifest) => !hasBin(manifest) || ["exports", "main", "module", "types", "typings"].some((field) => manifest[field] !== void 0);
 var templateMarkers = /* @__PURE__ */ new Set([
   "gitignore",
   "npmrc",
@@ -38690,6 +38691,7 @@ var detectPackage = async (root, dir) => {
       hasViteConfig: files.some((f3) => viteConfigPattern.test(f3))
     }),
     bin: hasBin(manifest),
+    api: hasApi(manifest),
     template: isTemplatePackage(files)
   };
 };
@@ -38713,7 +38715,7 @@ var detectRepo = async (root = ".") => {
 // node_modules/@karmaniverous/repo-tools/dist/chunks/githubRepo-BIgfdx-f.js
 var repositorySchema = external_exports.union([external_exports.string(), external_exports.object({ url: external_exports.string() })]).optional();
 
-// node_modules/@karmaniverous/repo-tools/dist/chunks/pluginVersion-CrJ-DREV.js
+// node_modules/@karmaniverous/repo-tools/dist/chunks/pluginVersion-CVCmYyCs.js
 var import_semver = __toESM(require_semver2(), 1);
 
 // node_modules/jsonc-parser/lib/esm/impl/scanner.js
@@ -38890,10 +38892,14 @@ var ParseErrorCode;
   ParseErrorCode2[ParseErrorCode2["InvalidCharacter"] = 16] = "InvalidCharacter";
 })(ParseErrorCode || (ParseErrorCode = {}));
 
+// node_modules/@karmaniverous/repo-tools/dist/chunks/pluginVersion-CVCmYyCs.js
+var hostSchema = external_exports.looseObject({ contributors: external_exports.array(external_exports.unknown()) });
+var contextSchema = external_exports.array(external_exports.looseObject({ version: external_exports.string().nullable() }));
+
 // node_modules/@karmaniverous/repo-tools/dist/index.js
 var import_semver2 = __toESM(require_semver2(), 1);
 
-// node_modules/@karmaniverous/repo-tools/dist/chunks/schema-Ci7yNy3-.js
+// node_modules/@karmaniverous/repo-tools/dist/chunks/schema-DEeckgt0.js
 var kindSchema = external_exports.enum(["library", "service", "app"]);
 var shapeSchema = external_exports.enum(["root", "workspaces"]);
 var detectedPackageSchema = external_exports.object({
@@ -38905,6 +38911,8 @@ var detectedPackageSchema = external_exports.object({
   kinds: external_exports.array(kindSchema),
   /** Whether the package declares a `bin`, which adds the CLI checks. */
   bin: external_exports.boolean(),
+  /** Whether it has an API to document: `false` when it declares a `bin` and no entry point to import. */
+  api: external_exports.boolean(),
   /** Whether it is a template package: undotted `gitignore`, `npmrc` or `nvmrc` beside its `package.json`; it gets no synced files. */
   template: external_exports.boolean()
 });
@@ -38958,10 +38966,14 @@ var folderSchema = external_exports.enum([
   "library",
   "service",
   "app",
+  "api",
   "root-library",
   "workspaces-library",
+  "root-api",
+  "workspaces-api",
   "package",
-  "package-library"
+  "package-library",
+  "package-api"
 ]);
 var folderOrder = folderSchema.options;
 var scriptMapSchema = external_exports.record(external_exports.string(), external_exports.string());
@@ -38987,7 +38999,7 @@ var extensionSchema = external_exports.object({
   name: external_exports.string().min(1),
   /** Absolute path of its `templates/` folder, laid out as `repo-tools`' own (`base/`, a shape, a kind). */
   templates: external_exports.string().refine((path7) => isAbsolute(path7), "must be an absolute path"),
-  /** Destinations of `repo-tools` whole files that its own templates replace; any other duplicate is an error. */
+  /** Destinations of `repo-tools`' whole files and managed blocks that its own templates replace. A whole file both ship and it doesn't list is an error; a managed block it doesn't list holds the lines of both. */
   replaces: external_exports.array(external_exports.string().min(1)).default([]),
   /** Scripts of `repo-tools`' `package.json` templates that its own templates replace, or drop with `null`; any other script named twice is an error. */
   replacesScripts: external_exports.array(external_exports.string().min(1)).default([]),
