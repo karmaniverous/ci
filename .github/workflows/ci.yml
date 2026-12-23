@@ -129,6 +129,8 @@ jobs:
       - name: Pack check
         if: matrix.pack
         uses: $/.github/actions/ci-pack
+        with:
+          token: ${{ secrets.READ_PACKAGES_TOKEN || github.token }}
 
   docs:
     name: Docs

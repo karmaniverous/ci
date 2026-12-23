@@ -3,8 +3,9 @@
  * lockfiles, into the folder it is given: `library`, a small package that
  * builds, packs and has docs; `broken`, the same but for an entry point its
  * tarball lacks; and `registry`, whose `.npmrc` names GitHub Packages, with
- * a token line of its own, and whose docs script leaves an old site as it was.
- * Each install records in `installed.json` what it could see. Runs npm.
+ * a token line of its own, whose docs script leaves an old site as it was, and
+ * whose `repo-tools` is a stand-in. Each install records in `installed.json`
+ * what it could see, and the stand-in's pack check in `packed.json`. Runs npm.
  *
  * @module
  */
@@ -26,7 +27,7 @@ const { execSync } = require('node:child_process');
 const { writeFileSync } = require('node:fs');
 const key = '//npm.pkg.github.com/:_authToken';
 const config = execSync('npm config list', { encoding: 'utf8', shell: 'bash' });
-writeFileSync('installed.json', JSON.stringify({
+writeFileSync(process.argv[2] === 'pack-check' ? 'packed.json' : 'installed.json', JSON.stringify({
   registryToken: config.includes(key + ' = (protected) ; overridden by env'),
   strayToken: 'TOKEN' in process.env,
 }));
@@ -63,6 +64,14 @@ const source = {
   'typedoc.json': JSON.stringify({ entryPoints: ['src/index.ts'] }),
 };
 
+/** Names GitHub Packages. sh drops a variable with the name ci-setup uses, and the recorder needs it. */
+const npmrc = [
+  '@fixture:registry=https://npm.pkg.github.com',
+  '//npm.pkg.github.com/:_authToken=${NOT_SET}',
+  'script-shell=bash',
+  '',
+].join('\n');
+
 /** Each repo's files; every one also gets the recorder. */
 const fixtures: Readonly<Record<string, Record<string, string>>> = {
   library: {
@@ -74,18 +83,20 @@ const fixtures: Readonly<Record<string, Record<string, string>>> = {
     'package.json': JSON.stringify(library('./dist/missing.d.ts')),
   },
   registry: {
-    // sh drops a variable with the name ci-setup uses, and the recorder needs it.
-    '.npmrc': [
-      '@fixture:registry=https://npm.pkg.github.com',
-      '//npm.pkg.github.com/:_authToken=${NOT_SET}',
-      'script-shell=bash',
-      '',
-    ].join('\n'),
+    '.npmrc': npmrc,
     'docs/index.html': 'left from before',
     'package.json': JSON.stringify({
       name: 'registry',
       scripts: { docs: 'node --version', postinstall: 'node record.cjs' },
+      devDependencies: { 'repo-tools-stand-in': 'file:stand-in' },
     }),
+    'stand-in/package.json': JSON.stringify({
+      name: 'repo-tools-stand-in',
+      version: '1.0.0',
+      bin: { 'repo-tools': 'cli.cjs' },
+    }),
+    'stand-in/.npmrc': npmrc,
+    'stand-in/cli.cjs': "#!/usr/bin/env node\nrequire('../record.cjs');\n",
   },
 };
 

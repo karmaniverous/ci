@@ -122,13 +122,13 @@ describe('ci.yml', () => {
     expect(writers).toEqual(['publish-docs: id-token', 'publish-docs: pages']);
   });
 
-  it("gives every install the packages token, or else the run's own", () => {
+  it("gives every install and the pack check the packages token, or else the run's own", () => {
     const tokens = Object.values(jobs)
       .flatMap(({ steps }) => steps)
-      .filter(({ uses }) => uses === '$/.github/actions/ci-setup')
+      .filter(({ uses }) => /\/ci-(setup|pack)$/.test(uses))
       .map((step) => step.with.token);
     expect(tokens).toEqual(
-      Array(2).fill('${{ secrets.READ_PACKAGES_TOKEN || github.token }}'),
+      Array(3).fill('${{ secrets.READ_PACKAGES_TOKEN || github.token }}'),
     );
   });
 

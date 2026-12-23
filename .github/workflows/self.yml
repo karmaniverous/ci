@@ -98,6 +98,18 @@ jobs:
         uses: $/.github/actions/ci-pack
         with:
           working-directory: local/fixtures/broken
+      # Only the install's recorder needs Bash. Without it, the token is lost
+      # if the pack check ever goes through sh.
+      - run: sed -i '/^script-shell/d' local/fixtures/registry/.npmrc
+      - uses: $/.github/actions/ci-pack
+        with:
+          token: ${{ github.token }}
+          working-directory: local/fixtures/registry
+      # A repo whose own command is repo-tools, as in repo-tools itself, and
+      # no token.
+      - uses: $/.github/actions/ci-pack
+        with:
+          working-directory: local/fixtures/registry/stand-in
       - uses: $/.github/actions/ci-docs
         with:
           script: npm run docs
@@ -205,3 +217,5 @@ jobs:
           [ "$(cat library/installed.json)" = '{"registryToken":false,"strayToken":false}' ]
           [ "$(cat broken/installed.json)" = '{"registryToken":false,"strayToken":false}' ]
           [ "$(cat registry/installed.json)" = '{"registryToken":true,"strayToken":false}' ]
+          [ "$(cat registry/packed.json)" = '{"registryToken":true,"strayToken":false}' ]
+          [ "$(cat registry/stand-in/packed.json)" = '{"registryToken":false,"strayToken":false}' ]
