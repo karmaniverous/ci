@@ -9,8 +9,7 @@ import * as core from '@actions/core';
 import { env } from '../actions/env.ts';
 import { log } from '../actions/log.ts';
 import { runAction } from '../actions/runAction.ts';
-import { refCommit } from '../tools/githubRef.ts';
-import { supersededBy } from './superseded.ts';
+import { branchHead, supersededBy } from './superseded.ts';
 
 await runAction(async () => {
   if (core.getInput('attempt', { required: true }) === '1') {
@@ -19,16 +18,13 @@ await runAction(async () => {
   }
   const branch = core.getInput('branch', { required: true });
   const commit = core.getInput('sha', { required: true });
-  const head = await refCommit(
-    {
-      api: env('GITHUB_API_URL'),
-      repository: env('GITHUB_REPOSITORY'),
-      token: core.getInput('token', { required: true }),
-      retries: { log },
-    },
-    'branch',
+  const head = await branchHead({
+    api: env('GITHUB_API_URL'),
+    repository: env('GITHUB_REPOSITORY'),
     branch,
-  );
+    token: core.getInput('token', { required: true }),
+    retries: { log },
+  });
   const reason = supersededBy(commit, branch, head);
   if (reason !== undefined) throw new Error(reason);
   log(`${commit} is still the newest commit of ${branch}`);

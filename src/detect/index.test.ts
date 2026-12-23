@@ -1,14 +1,15 @@
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
 import { describe, expect, it } from 'vitest';
 
 import { actionRunner } from '../testing/actionRunner.ts';
 import { git, useGitRepos } from '../testing/gitRepo.ts';
-import { useStubApi } from '../testing/stubApi.ts';
 import { type RepoFiles, useTempRepos } from '../testing/tempRepo.ts';
 
 const tempRepo = useTempRepos();
 const gitRepo = useGitRepos(tempRepo);
 const detect = actionRunner('ci-detect', tempRepo);
-const startApi = useStubApi();
 
 const runAction = async (
   files: RepoFiles,
@@ -77,22 +78,21 @@ describe('ci-detect', () => {
   });
 
   it.each([
-    ['true', '["scan"]', '::notice::This commit is the release 1.2.3'],
-    ['false', '["scan","checks"]', ''],
+    ['true', '1', '["scan"]', '::notice::This commit is the release 1.2.3'],
+    ['true', '2', '["scan","checks"]', ''],
+    ['false', '1', '["scan","checks"]', ''],
   ])(
-    'with once-per-release %s, plans %s for a push of a tagged commit to main',
-    async (oncePerRelease, jobs, notice) => {
+    'with once-per-release %s, attempt %s of a push of a tagged commit to main plans %s',
+    async (oncePerRelease, attempt, jobs, notice) => {
+      // The clone stands in for GitHub: <server>/owner/repo.
+      const server = await tempRepo();
       const root = await gitRepo({
         'package.json': { name: 'lib', version: '1.2.3' },
         '.nvmrc': '24',
         '.github/workflows/ci.yml': "on: { push: { tags: ['*.*.*'] } }",
       });
-      const sha = await git(root, 'rev-parse', 'HEAD');
-      const { url, requests } = await startApi((path) =>
-        path.includes('/ref/')
-          ? { object: { sha: 'tag-object', type: 'tag' } }
-          : { object: { sha, type: 'commit' } },
-      );
+      await git(root, 'tag', '-a', '1.2.3', '-m', '1.2.3');
+      await git(root, 'clone', '--bare', '.', join(server, 'owner/repo'));
       const { code, stdout, outputs } = await detect({
         cwd: root,
         inputs: {
@@ -101,10 +101,11 @@ describe('ci-detect', () => {
           token: 'secret',
         },
         env: {
-          GITHUB_API_URL: url,
           GITHUB_EVENT_NAME: 'push',
           GITHUB_REF: 'refs/heads/main',
           GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_RUN_ATTEMPT: attempt,
+          GITHUB_SERVER_URL: pathToFileURL(server).href,
           GITHUB_WORKFLOW_REF:
             'owner/repo/.github/workflows/ci.yml@refs/heads/main',
         },
@@ -112,14 +113,7 @@ describe('ci-detect', () => {
       expect(code).toBe(0);
       expect(outputs.jobs).toBe(jobs);
       expect(stdout).toContain(notice);
-      expect(requests).toEqual(
-        notice === ''
-          ? []
-          : [
-              '/repos/owner/repo/git/ref/tags/1.2.3 Bearer secret',
-              '/repos/owner/repo/git/tags/tag-object Bearer secret',
-            ],
-      );
+      expect(stdout).not.toContain('::warning::');
     },
   );
 });

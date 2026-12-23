@@ -19,9 +19,9 @@ var __commonJS = (cb, mod) => function __require2() {
     throw mod = 0, e8;
   }
 };
-var __export = (target2, all) => {
+var __export = (target, all) => {
   for (var name in all)
-    __defProp(target2, name, { get: all[name], enumerable: true });
+    __defProp(target, name, { get: all[name], enumerable: true });
 };
 var __copyProps = (to2, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -31,12 +31,12 @@ var __copyProps = (to2, from, except, desc) => {
   }
   return to2;
 };
-var __toESM = (mod, isNodeMode, target2) => (target2 = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
   // If the importer is in node compatibility mode or this is not an ESM
   // file that has been converted to a CommonJS file using a Babel-
   // compatible transform (i.e. "__esModule" has not been set), then set
   // "default" to the CommonJS "module.exports" for node compatibility.
-  isNodeMode || !mod || !mod.__esModule ? __defProp(target2, "default", { value: mod, enumerable: true }) : target2,
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
   mod
 ));
 
@@ -8631,12 +8631,12 @@ var require_parser = __commonJS({
       }
       return prev.splice(i3, prev.length);
     }
-    function arrayPushArray(target2, source) {
+    function arrayPushArray(target, source) {
       if (source.length < 1e5)
-        Array.prototype.push.apply(target2, source);
+        Array.prototype.push.apply(target, source);
       else
         for (let i3 = 0; i3 < source.length; ++i3)
-          target2.push(source[i3]);
+          target.push(source[i3]);
     }
     function fixFlowSeqItems(fc) {
       if (fc.start.type === "flow-seq-start") {
@@ -12728,9 +12728,9 @@ Expecting one of '${allowedValues.join("', '")}'`);
    * @param {string} invalidArgumentMessage
    * @private
    */
-  _callParseArg(target2, value, previous, invalidArgumentMessage) {
+  _callParseArg(target, value, previous, invalidArgumentMessage) {
     try {
-      return target2.parseArg(value, previous);
+      return target.parseArg(value, previous);
     } catch (err) {
       if (err.code === "commander.invalidArgument") {
         const message = `${invalidArgumentMessage} ${err.message}`;
@@ -13919,10 +13919,10 @@ Expecting one of '${allowedValues.join("', '")}'`);
       const optionKey = option2.attributeName();
       const optionValue = this.getOptionValue(optionKey);
       const negativeOption = this.options.find(
-        (target2) => target2.negate && optionKey === target2.attributeName()
+        (target) => target.negate && optionKey === target.attributeName()
       );
       const positiveOption = this.options.find(
-        (target2) => !target2.negate && optionKey === target2.attributeName()
+        (target) => !target.negate && optionKey === target.attributeName()
       );
       if (negativeOption && (negativeOption.presetArg === void 0 && optionValue === false || negativeOption.presetArg !== void 0 && optionValue === negativeOption.presetArg)) {
         return negativeOption;
@@ -15229,8 +15229,8 @@ function defineLazy(object2, key, getter) {
 function objectClone(obj) {
   return Object.create(Object.getPrototypeOf(obj), Object.getOwnPropertyDescriptors(obj));
 }
-function assignProp(target2, prop, value) {
-  Object.defineProperty(target2, prop, {
+function assignProp(target, prop, value) {
+  Object.defineProperty(target, prop, {
     value,
     writable: true,
     enumerable: true,
@@ -15244,8 +15244,8 @@ function rawShape(def) {
 function sourceShape(schema) {
   return rawShape(schema._zod.def) ?? schema._zod.def.shape;
 }
-function deferProp(target2, key, getter) {
-  Object.defineProperty(target2, key, {
+function deferProp(target, key, getter) {
+  Object.defineProperty(target, key, {
     get() {
       const value = getter();
       assignProp(this, key, value);
@@ -15255,36 +15255,36 @@ function deferProp(target2, key, getter) {
     configurable: true
   });
 }
-function putProp(target2, key, value) {
-  if (key in target2)
-    assignProp(target2, key, value);
+function putProp(target, key, value) {
+  if (key in target)
+    assignProp(target, key, value);
   else
-    target2[key] = value;
+    target[key] = value;
 }
-function mirrorShape(target2, source, keys, wrap) {
+function mirrorShape(target, source, keys, wrap) {
   const raw = sourceShape(source);
   for (const key of keys) {
     const desc = Object.getOwnPropertyDescriptor(raw, key);
     if (!desc.enumerable)
       continue;
     if (desc.get) {
-      deferProp(target2, key, () => {
+      deferProp(target, key, () => {
         const value = source._zod.def.shape[key];
         return wrap ? wrap(value, key) : value;
       });
     } else
-      putProp(target2, key, wrap ? wrap(desc.value, key) : desc.value);
+      putProp(target, key, wrap ? wrap(desc.value, key) : desc.value);
   }
 }
-function mirrorProps(target2, source) {
+function mirrorProps(target, source) {
   for (const key of Reflect.ownKeys(source)) {
     const desc = Object.getOwnPropertyDescriptor(source, key);
     if (!desc.enumerable)
       continue;
     if (desc.get)
-      deferProp(target2, key, () => source[key]);
+      deferProp(target, key, () => source[key]);
     else
-      putProp(target2, key, desc.value);
+      putProp(target, key, desc.value);
   }
 }
 function mergeDefs(...defs) {
@@ -15463,35 +15463,35 @@ function normalizeParams(_params) {
   return params;
 }
 function createTransparentProxy(getter) {
-  let target2;
+  let target;
   return new Proxy({}, {
     get(_3, prop, receiver) {
-      target2 ?? (target2 = getter());
-      return Reflect.get(target2, prop, receiver);
+      target ?? (target = getter());
+      return Reflect.get(target, prop, receiver);
     },
     set(_3, prop, value, receiver) {
-      target2 ?? (target2 = getter());
-      return Reflect.set(target2, prop, value, receiver);
+      target ?? (target = getter());
+      return Reflect.set(target, prop, value, receiver);
     },
     has(_3, prop) {
-      target2 ?? (target2 = getter());
-      return Reflect.has(target2, prop);
+      target ?? (target = getter());
+      return Reflect.has(target, prop);
     },
     deleteProperty(_3, prop) {
-      target2 ?? (target2 = getter());
-      return Reflect.deleteProperty(target2, prop);
+      target ?? (target = getter());
+      return Reflect.deleteProperty(target, prop);
     },
     ownKeys(_3) {
-      target2 ?? (target2 = getter());
-      return Reflect.ownKeys(target2);
+      target ?? (target = getter());
+      return Reflect.ownKeys(target);
     },
     getOwnPropertyDescriptor(_3, prop) {
-      target2 ?? (target2 = getter());
-      return Reflect.getOwnPropertyDescriptor(target2, prop);
+      target ?? (target = getter());
+      return Reflect.getOwnPropertyDescriptor(target, prop);
     },
     defineProperty(_3, prop, descriptor) {
-      target2 ?? (target2 = getter());
-      return Reflect.defineProperty(target2, prop, descriptor);
+      target ?? (target = getter());
+      return Reflect.defineProperty(target, prop, descriptor);
     }
   });
 }
@@ -15974,10 +15974,10 @@ function $constructor(name, initializer3, proto, params) {
       let up = own2;
       while (up && up !== ctorProto)
         up = Object.getPrototypeOf(up);
-      const target2 = up ?? own2;
-      if (!initialized.has(target2)) {
-        initialized.add(target2);
-        members(target2, protoMembers);
+      const target = up ?? own2;
+      if (!initialized.has(target)) {
+        initialized.add(target);
+        members(target, protoMembers);
       }
     }
     const proto2 = _3.prototype;
@@ -27489,8 +27489,8 @@ function withParser(schema, parser) {
     installCompiledUserMethods(clone2, schema, parser);
   return clone2;
 }
-function installCompiledUserMethods(target2, source, parser) {
-  const targetAny = target2;
+function installCompiledUserMethods(target, source, parser) {
+  const targetAny = target;
   const sourceAny = source;
   if (typeof sourceAny.safeParse === "function") {
     const originalSafeParse = sourceAny.safeParse;
@@ -30093,26 +30093,26 @@ function _stringFormat(Class2, format2, fnOrRegex, _params = {}) {
 }
 
 // node_modules/zod/v4/core/to-json-schema.js
-function assignProps(target2, ...sources) {
+function assignProps(target, ...sources) {
   for (const source of sources) {
     for (const key of Reflect.ownKeys(source)) {
       if (Object.prototype.propertyIsEnumerable.call(source, key)) {
-        assignProp(target2, key, source[key]);
+        assignProp(target, key, source[key]);
       }
     }
   }
-  return target2;
+  return target;
 }
 function initializeContext(params) {
-  let target2 = params?.target ?? "draft-2020-12";
-  if (target2 === "draft-4")
-    target2 = "draft-04";
-  if (target2 === "draft-7")
-    target2 = "draft-07";
+  let target = params?.target ?? "draft-2020-12";
+  if (target === "draft-4")
+    target = "draft-04";
+  if (target === "draft-7")
+    target = "draft-07";
   return {
     processors: params.processors ?? {},
     metadataRegistry: params?.metadata ?? globalRegistry,
-    target: target2,
+    target,
     unrepresentable: params?.unrepresentable ?? "throw",
     override: params?.override ?? (() => {
     }),
@@ -30412,12 +30412,12 @@ function finalize(ctx, schema) {
     if (ref) {
       flattenRef(ref);
       const refSeen = ctx.seen.get(ref);
-      const refSchema2 = refSeen.schema;
-      if (refSchema2.$ref && (ctx.target === "draft-07" || ctx.target === "draft-04" || ctx.target === "openapi-3.0")) {
+      const refSchema = refSeen.schema;
+      if (refSchema.$ref && (ctx.target === "draft-07" || ctx.target === "draft-04" || ctx.target === "openapi-3.0")) {
         schema2.allOf = schema2.allOf ?? [];
-        schema2.allOf.push(refSchema2);
+        schema2.allOf.push(refSchema);
       } else {
-        assignProps(schema2, refSchema2);
+        assignProps(schema2, refSchema);
       }
       assignProps(schema2, _cached);
       const isParentRef = zodSchema._zod.parent === ref;
@@ -30430,7 +30430,7 @@ function finalize(ctx, schema) {
           }
         }
       }
-      if (refSchema2.$ref && refSeen.def) {
+      if (refSchema.$ref && refSeen.def) {
         for (const key in schema2) {
           if (key === "$ref" || key === "allOf")
             continue;
@@ -30615,8 +30615,8 @@ var createToJSONSchemaMethod = (schema, processors = {}) => (params) => {
   return finalize(ctx, schema);
 };
 var createStandardJSONSchemaMethod = (schema, io2, processors = {}) => (params) => {
-  const { libraryOptions, target: target2 } = params ?? {};
-  const ctx = initializeContext({ ...libraryOptions ?? {}, target: target2, io: io2, processors });
+  const { libraryOptions, target } = params ?? {};
+  const ctx = initializeContext({ ...libraryOptions ?? {}, target, io: io2, processors });
   processSchema(schema, ctx);
   extractDefs(ctx, schema);
   return finalize(ctx, schema);
@@ -31810,8 +31810,8 @@ var ZodType = /* @__PURE__ */ $constructor("ZodType", (inst, def) => {
   catch(params) {
     return _catch2(this, params);
   },
-  pipe(target2) {
-    return pipe(this, target2);
+  pipe(target) {
+    return pipe(this, target);
   },
   readonly() {
     return readonly(this);
@@ -39039,6 +39039,8 @@ var parseJsonOrThrow = (schema, text, where) => {
 // src/actions/event.ts
 var eventPayloadSchema = external_exports.looseObject({
   pull_request: external_exports.looseObject({ base: external_exports.looseObject({ ref: external_exports.string(), sha: external_exports.string() }) }).optional(),
+  /** The commits a push brought. */
+  commits: external_exports.array(external_exports.looseObject({ id: external_exports.string() })).optional(),
   /** Whether a push deleted its branch or tag. */
   deleted: external_exports.boolean().optional()
 });
@@ -39101,33 +39103,6 @@ var retry = async (step, { delays = [2e3, 1e4], log: log2 } = {}) => {
   return step();
 };
 
-// src/tools/githubRef.ts
-var refSchema = external_exports.object({
-  object: external_exports.object({ sha: external_exports.string(), type: external_exports.string().optional() })
-});
-var target = ({ api, repository, token, retries }, path7, what) => retry(async () => {
-  const response = await fetch(`${api}/repos/${repository}/git/${path7}`, {
-    headers: {
-      accept: "application/vnd.github+json",
-      authorization: `Bearer ${token}`,
-      "user-agent": "karmaniverous-ci"
-    }
-  });
-  if (response.status === 404) return void 0;
-  if (!response.ok)
-    throw new Error(
-      `GitHub answered ${String(response.status)} for the ${what}`
-    );
-  return parseOrThrow2(refSchema, await response.json(), what).object;
-}, retries);
-var refCommit = async (access2, kind, name) => {
-  const what = `${kind} ${name}`;
-  const path7 = name.split("/").map(encodeURIComponent).join("/");
-  const folder = kind === "branch" ? "heads" : "tags";
-  const object2 = await target(access2, `ref/${folder}/${path7}`, what);
-  return object2?.type === "tag" ? (await target(access2, `tags/${object2.sha}`, what))?.sha : object2?.sha;
-};
-
 // src/tools/run.ts
 import { spawn as spawn2 } from "node:child_process";
 var run = (command, args = [], { input: input2, encoding = "utf8", timeout, ...options } = {}) => new Promise((resolve4, reject) => {
@@ -39170,6 +39145,44 @@ var runOrThrow = async (command, args = [], options = {}) => {
       `${[command, ...args].join(" ")} exited ${String(code)}: ${stderr.trim()}`
     );
   return stdout.trim();
+};
+
+// src/tools/remoteTags.ts
+var parseTags = (text) => {
+  const commits = /* @__PURE__ */ new Map();
+  for (const [, commit, name] of text.matchAll(
+    /^(\S+)\trefs\/tags\/(.+?)(?:\^\{\})?$/gm
+  ))
+    commits.set(name, commit);
+  return [...commits].map(([name, commit]) => ({ name, commit }));
+};
+var remoteTags = async ({
+  server,
+  repository,
+  token,
+  retries
+}) => {
+  const login = Buffer.from(`x-access-token:${token}`).toString("base64");
+  const key = `http.${server}/.extraheader`;
+  return parseTags(
+    await retry(
+      () => runOrThrow("git", ["ls-remote", "--tags", `${server}/${repository}`], {
+        // In the environment, where no process list shows the token.
+        env: {
+          ...process.env,
+          GIT_TERMINAL_PROMPT: "0",
+          GIT_CONFIG_COUNT: "2",
+          // An empty value drops the header a checkout may have left:
+          // GitHub refuses a request with two.
+          GIT_CONFIG_KEY_0: key,
+          GIT_CONFIG_VALUE_0: "",
+          GIT_CONFIG_KEY_1: key,
+          GIT_CONFIG_VALUE_1: `AUTHORIZATION: basic ${login}`
+        }
+      }),
+      retries
+    )
+  );
 };
 
 // src/detect/detect.ts
@@ -39343,7 +39356,10 @@ var runsOnTag = (text, tag) => {
   }
   const { data } = triggersSchema.safeParse(workflow);
   const patterns = data?.on.push.tags ?? [];
-  return patterns.every((p3) => plainPattern.test(p3)) && patterns.some((p3) => refPattern(p3).test(tag));
+  return (
+    // To GitHub, a + repeats what is before it.
+    patterns.every((p3) => plainPattern.test(p3) && !p3.includes("+")) && patterns.some((p3) => refPattern(p3).test(tag))
+  );
 };
 var releaseTagOn = async ({
   event,
@@ -39353,16 +39369,20 @@ var releaseTagOn = async ({
 }) => {
   if (tags === void 0 || event.name !== "push" || !event.ref.startsWith("refs/heads/"))
     return void 0;
-  const { sha, workflow, commitOf } = tags;
+  const { sha, workflow, list } = tags;
   const text = files.find(
     ({ path: path7 }) => workflow.split("@")[0].endsWith(`/${path7}`)
   )?.text;
-  const covered = candidates.filter((tag) => runsOnTag(text ?? "", tag));
+  const pushed = /* @__PURE__ */ new Set([
+    sha,
+    ...(event.payload.commits ?? []).map(({ id: id2 }) => id2)
+  ]);
   try {
-    const commits = await Promise.all(covered.map(commitOf));
-    const here = covered.filter((_3, i3) => commits[i3] === sha);
-    if (here.length === 0 || here.length > maxTagsPerPush) return void 0;
-    const [tag] = here;
+    const arrived = (await list()).filter(({ commit }) => pushed.has(commit));
+    const tag = arrived.find(
+      ({ name, commit }) => commit === sha && candidates.includes(name) && runsOnTag(text ?? "", name)
+    )?.name;
+    if (tag === void 0 || arrived.length > maxTagsPerPush) return void 0;
     return {
       tag,
       finding: {
@@ -39584,19 +39604,16 @@ await runAction(async () => {
       inputNames.map((name) => [name, getInput(name)])
     ),
     event: await readEvent(),
-    tags: getBooleanInput("once-per-release") ? {
+    // Someone who runs it all again wants it all to run.
+    tags: getBooleanInput("once-per-release") && env("GITHUB_RUN_ATTEMPT") === "1" ? {
       sha,
       workflow: env("GITHUB_WORKFLOW_REF"),
-      commitOf: (tag) => refCommit(
-        {
-          api: env("GITHUB_API_URL"),
-          repository: env("GITHUB_REPOSITORY"),
-          token: getInput("token", { required: true }),
-          retries: { log }
-        },
-        "tag",
-        tag
-      )
+      list: () => remoteTags({
+        server: env("GITHUB_SERVER_URL"),
+        repository: env("GITHUB_REPOSITORY"),
+        token: getInput("token", { required: true }),
+        retries: { log }
+      })
     } : void 0
   });
   report(findings);

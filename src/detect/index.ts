@@ -12,7 +12,7 @@ import { readEvent } from '../actions/event.ts';
 import { log } from '../actions/log.ts';
 import { report } from '../actions/report.ts';
 import { runAction } from '../actions/runAction.ts';
-import { refCommit } from '../tools/githubRef.ts';
+import { remoteTags } from '../tools/remoteTags.ts';
 import { runOrThrow } from '../tools/run.ts';
 import { detect } from './detect.ts';
 import { inputNames, type RawInputs } from './inputs.ts';
@@ -26,23 +26,22 @@ await runAction(async () => {
       inputNames.map((name) => [name, core.getInput(name)]),
     ) as RawInputs,
     event: await readEvent(),
-    tags: core.getBooleanInput('once-per-release')
-      ? {
-          sha,
-          workflow: env('GITHUB_WORKFLOW_REF'),
-          commitOf: (tag) =>
-            refCommit(
-              {
-                api: env('GITHUB_API_URL'),
+    // Someone who runs it all again wants it all to run.
+    tags:
+      core.getBooleanInput('once-per-release') &&
+      env('GITHUB_RUN_ATTEMPT') === '1'
+        ? {
+            sha,
+            workflow: env('GITHUB_WORKFLOW_REF'),
+            list: () =>
+              remoteTags({
+                server: env('GITHUB_SERVER_URL'),
                 repository: env('GITHUB_REPOSITORY'),
                 token: core.getInput('token', { required: true }),
                 retries: { log },
-              },
-              'tag',
-              tag,
-            ),
-        }
-      : undefined,
+              }),
+          }
+        : undefined,
   });
   report(findings);
   if (plan === undefined) return;

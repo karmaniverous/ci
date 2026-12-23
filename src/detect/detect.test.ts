@@ -208,8 +208,7 @@ describe('detect', () => {
       tags: {
         sha: 'abc',
         workflow: 'owner/repo/.github/workflows/ci.yml@refs/heads/main',
-        commitOf: (tag) =>
-          Promise.resolve(tag === 'core/1.2.3' ? 'abc' : undefined),
+        list: () => Promise.resolve([{ name: 'core/1.2.3', commit: 'abc' }]),
       },
     });
     expect(plan?.jobs).toEqual(['scan']);

@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { releaseTagOn, type TagLookup, tagsOf } from './releaseCommit.ts';
+import { releaseTagOn, tagsOf } from './releaseCommit.ts';
 
 const caller = '.github/workflows/ci.yml';
 const both = "on: { push: { tags: ['*.*.*', '**/*.*.*'] } }";
@@ -14,16 +14,26 @@ const find = (
     ref = 'refs/heads/main',
     text = both,
     path = caller,
-  }: { name?: string; ref?: string; text?: string; path?: string } = {},
+    commits: pushed,
+  }: {
+    name?: string;
+    ref?: string;
+    text?: string;
+    path?: string;
+    commits?: { id: string }[];
+  } = {},
 ) =>
   releaseTagOn({
-    event: { name, ref, payload: {} },
+    event: { name, ref, payload: { commits: pushed } },
     files: [{ path, text }],
     candidates,
     tags: {
       sha: 'abc',
       workflow: `owner/repo/${caller}@refs/heads/main`,
-      commitOf: (tag) => Promise.resolve(commits[tag]),
+      list: () =>
+        Promise.resolve(
+          Object.entries(commits).map(([name, commit]) => ({ name, commit })),
+        ),
     },
   });
 
@@ -53,8 +63,13 @@ describe('releaseTagOn', () => {
   it.each([
     ['whose tag is not there', {}],
     ['after the release', { '1.2.3': 'older' }],
+    ['pushed on top of the release', { '1.2.3': 'earlier' }],
   ])('leaves a commit %s to this run', async (_, commits) => {
-    expect(await find(['1.2.3'], commits)).toBeUndefined();
+    expect(
+      await find(['1.2.3'], commits, {
+        commits: [{ id: 'earlier' }, { id: 'abc' }],
+      }),
+    ).toBeUndefined();
   });
 
   it.each([
@@ -73,6 +88,10 @@ describe('releaseTagOn', () => {
       'has a filter this cannot read',
       { text: "on: { push: { tags: ['*.*.*', '[0-9]+'] } }" },
     ],
+    [
+      'repeats a character',
+      { text: "on: { push: { tags: ['*.*.*', '1+'] } }" },
+    ],
     ['is not YAML', { text: 'on: [' }],
     ['is another file', { path: '.github/workflows/own.yml' }],
   ])('leaves the run a full one when the workflow %s', async (_, given) => {
@@ -88,22 +107,34 @@ describe('releaseTagOn', () => {
     expect(found?.tag).toBe('1.2.3');
   });
 
-  it('counts the tags of one commit, as GitHub starts no run for more than three', async () => {
-    const tags = ['a/1.0.0', 'b/1.0.0', 'c/1.0.0', 'd/1.0.0'];
-    const commits = Object.fromEntries(tags.map((t) => [t, 'abc']));
-    expect(await find(tags, commits)).toBeUndefined();
-    expect((await find(tags.slice(1), commits))?.tag).toBe('b/1.0.0');
-  });
+  it.each([
+    ['of one commit', 'abc'],
+    ['of several commits', 'earlier'],
+  ])(
+    'counts the tags %s in a push, as GitHub starts no run for more than three',
+    async (_, commit) => {
+      const release = { '1.2.3': 'abc' };
+      const two = { 'a/1.0.0': commit, v1: commit };
+      const given = { commits: [{ id: 'earlier' }, { id: 'abc' }] };
+      expect(
+        (await find(['1.2.3'], { ...two, ...release, old: 'old' }, given))?.tag,
+      ).toBe('1.2.3');
+      expect(
+        await find(['1.2.3'], { ...two, ...release, latest: commit }, given),
+      ).toBeUndefined();
+    },
+  );
 
   it("warns, and leaves the run a full one, when GitHub can't say", async () => {
-    const commitOf = vi
-      .fn<TagLookup['commitOf']>()
-      .mockRejectedValue(new Error('answered 502'));
     const found = await releaseTagOn({
       event: { name: 'push', ref: 'refs/heads/main', payload: {} },
       files: [{ path: caller, text: both }],
       candidates: ['1.2.3'],
-      tags: { sha: 'abc', workflow: `owner/repo/${caller}@x`, commitOf },
+      tags: {
+        sha: 'abc',
+        workflow: `owner/repo/${caller}@x`,
+        list: () => Promise.reject(new Error('answered 502')),
+      },
     });
     expect(found?.tag).toBeUndefined();
     expect(found?.finding).toMatchObject({

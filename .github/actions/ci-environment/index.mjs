@@ -20187,6 +20187,8 @@ var parseJsonOrThrow = (schema, text, where) => {
 // src/actions/event.ts
 var eventPayloadSchema = external_exports.looseObject({
   pull_request: external_exports.looseObject({ base: external_exports.looseObject({ ref: external_exports.string(), sha: external_exports.string() }) }).optional(),
+  /** The commits a push brought. */
+  commits: external_exports.array(external_exports.looseObject({ id: external_exports.string() })).optional(),
   /** Whether a push deleted its branch or tag. */
   deleted: external_exports.boolean().optional()
 });

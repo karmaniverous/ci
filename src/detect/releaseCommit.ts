@@ -17,6 +17,7 @@ import type { RunEvent } from '../actions/event.ts';
 import { messageOf } from '../actions/messageOf.ts';
 import { plainPattern, refPattern } from '../actions/refPattern.ts';
 import type { Finding } from '../actions/report.ts';
+import type { RemoteTag } from '../tools/remoteTags.ts';
 import type { YamlFile } from './workflows.ts';
 
 /** GitHub starts no run for the tags of a push that brings more than this. */
@@ -28,8 +29,8 @@ export interface TagLookup {
   sha: string;
   /** The workflow that started the run, `GITHUB_WORKFLOW_REF`: `owner/repo/<path>@<ref>`. */
   workflow: string;
-  /** Looks up a tag's commit; `undefined` when there is no such tag. */
-  commitOf: (tag: string) => Promise<string | undefined>;
+  /** Lists the repo's tags. */
+  list: () => Promise<RemoteTag[]>;
 }
 
 /**
@@ -66,7 +67,8 @@ const runsOnTag = (text: string, tag: string): boolean => {
   const { data } = triggersSchema.safeParse(workflow);
   const patterns = data?.on.push.tags ?? [];
   return (
-    patterns.every((p) => plainPattern.test(p)) &&
+    // To GitHub, a + repeats what is before it.
+    patterns.every((p) => plainPattern.test(p) && !p.includes('+')) &&
     patterns.some((p) => refPattern(p).test(tag))
   );
 };
@@ -103,17 +105,24 @@ export const releaseTagOn = async ({
     !event.ref.startsWith('refs/heads/')
   )
     return undefined;
-  const { sha, workflow, commitOf } = tags;
+  const { sha, workflow, list } = tags;
   // The tag's run reads the workflow from the same commit.
   const text = files.find(({ path }) =>
     workflow.split('@')[0].endsWith(`/${path}`),
   )?.text;
-  const covered = candidates.filter((tag) => runsOnTag(text ?? '', tag));
+  const pushed = new Set([
+    sha,
+    ...(event.payload.commits ?? []).map(({ id }) => id),
+  ]);
   try {
-    const commits = await Promise.all(covered.map(commitOf));
-    const here = covered.filter((_, i) => commits[i] === sha);
-    if (here.length === 0 || here.length > maxTagsPerPush) return undefined;
-    const [tag] = here;
+    const arrived = (await list()).filter(({ commit }) => pushed.has(commit));
+    const tag = arrived.find(
+      ({ name, commit }) =>
+        commit === sha &&
+        candidates.includes(name) &&
+        runsOnTag(text ?? '', name),
+    )?.name;
+    if (tag === undefined || arrived.length > maxTagsPerPush) return undefined;
     return {
       tag,
       finding: {

@@ -16,6 +16,8 @@ const eventPayloadSchema = z.looseObject({
   pull_request: z
     .looseObject({ base: z.looseObject({ ref: z.string(), sha: z.string() }) })
     .optional(),
+  /** The commits a push brought. */
+  commits: z.array(z.looseObject({ id: z.string() })).optional(),
   /** Whether a push deleted its branch or tag. */
   deleted: z.boolean().optional(),
 });
