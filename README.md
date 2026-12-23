@@ -37,7 +37,7 @@ jobs:
       docs-commands: '["npm run build", "npm run docs"]'
 ```
 
-Every caller has this shape, and only its [`with:` block](#inputs) is the repo's own. The permissions are the most any job may have, and each job takes only what it needs. Then:
+Every caller has this shape, and only its [`with:` block](#inputs) is the repo's own, with two exceptions: a repo that keeps another long-lived branch, such as `dev`, adds it to the `push` branches, and a repo in another organization [passes the secret by name](#what-cant-be-set-from-a-workflow). The permissions are the most any job may have, and each job takes only what it needs. Then:
 
 1. Remove the workflows `ci` replaces, and every reference to a `gha-workflows` repo. Detect names those references, and the jobs that run the tests, `verify` or the pack check; look for the rest, such as an old lint or docs workflow, yourself.
 2. List the repo's commands, and open a pull request. `package-commands` run on every OS and Node version tested; anything of the repo's own, such as an end-to-end test, is one more command there. Keep a workflow of the repo's own only for what a command can't do, such as a service container.
@@ -61,7 +61,7 @@ Every caller has this shape, and only its [`with:` block](#inputs) is the repo's
 ### What can't be set from a workflow
 
 - **Publishing docs** needs GitHub Pages set to deploy from GitHub Actions (Settings, Pages), and the `github-pages` environment to accept the release tags (Settings, Environments): GitHub lets only the default branch deploy there until you add the tag rules `*.*.*` and `*/*.*.*`.
-- **GitHub Packages**: when the repo's `.npmrc` names `npm.pkg.github.com`, the install reads it with the run's own token, so the package must give the repo read access. For a package that can't, such as another organization's private one, add a `READ_PACKAGES_TOKEN` secret, which the install then uses instead. Either one outranks a token line for `npm.pkg.github.com` in the `.npmrc`. Give the secret a token that can only read packages, because dependencies' install scripts can see it. GitHub gives a pull request from a fork no secrets, and one from Dependabot only Dependabot's, so add it there too. `secrets: inherit` passes it on; a caller with another owner passes it by name.
+- **GitHub Packages**: when the repo's `.npmrc` names `npm.pkg.github.com`, the install reads it with the run's own token, so the package must give the repo read access. For a package that can't, such as another organization's private one, add a `READ_PACKAGES_TOKEN` secret, which the install then uses instead. Either one outranks a token line for `npm.pkg.github.com` in the `.npmrc`. Give the secret a token that can only read packages, because dependencies' install scripts can see it. GitHub gives a pull request from a fork no secrets, and one from Dependabot only Dependabot's, so add it there too. `secrets: inherit` passes it on; a caller with another owner passes it by name, as `READ_PACKAGES_TOKEN: ${{ secrets.READ_PACKAGES_TOKEN }}` under `secrets`. The pack check gets no token, so a repo that publishes a package with a private dependency needs [a workflow of its own](https://github.com/karmaniverous/ci/blob/main/guides/actions.md#private-packages).
 
 ## Inputs
 
@@ -109,7 +109,7 @@ Two optional files at the repo root:
 
 ## Deploying
 
-The workflow deploys nothing but docs. A repo that deploys adds a workflow of its own, built from three actions that know nothing about the target:
+The workflow deploys nothing but docs. A repo that deploys adds a workflow of its own, built from three actions that know nothing about the target ([the guide](https://github.com/karmaniverous/ci/blob/main/guides/actions.md#a-deploy-workflow) has one for several repos to share):
 
 ```yaml
 name: Deploy
@@ -166,7 +166,7 @@ jobs:
 
 ## Actions
 
-The actions work on Linux and Windows and can be used on their own. Each `action.yml` documents its inputs and outputs.
+The actions work on Linux and Windows and can be used on their own. Each `action.yml` documents its inputs and outputs, and [Using the actions from another repo or organization](https://github.com/karmaniverous/ci/blob/main/guides/actions.md) has what each one needs, how to pin it, and whole workflows built from them.
 
 | Action | What it does |
 | --- | --- |
